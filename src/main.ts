@@ -37,7 +37,7 @@ function fitCanvas(): void {
   const box = canvas.getBoundingClientRect();
   if (!box.width || !box.height) return;
   // 限制高密度屏幕和大窗口的位图开销，逻辑坐标始终为 342 × 480。
-  const density = Math.min(3, 1920 / box.height);
+  const density = Math.min(window.devicePixelRatio || 1, 3, 1920 / box.height);
   const width = Math.max(1, Math.min(1920, Math.round(box.width * density)));
   const height = Math.max(1, Math.min(1920, Math.round(box.height * density)));
   if (canvas.width === width && canvas.height === height) return;
@@ -127,8 +127,8 @@ function text(selector: string, value: string): void {
 function finish(): void {
   report.hidden = false;
   report.dataset.phase = game.phase;
-  resultTitle.textContent = game.phase === 'won' ? '任务成功 · 目标已解除威胁' : '任务失败 · 怪物没吃饱，你被咬了';
-  text('#reason', game.phase === 'won' ? '怪物饱腹，地球防线守住了' : '进食进度未满，防线失守');
+  resultTitle.textContent = game.phase === 'won' ? '任务成功' : '任务失败';
+  text('#reason', game.phase === 'won' ? '怪物吃饱了，地球保住了！' : '怪物没吃饱，你被咬了！');
   text('#elapsed', `${game.elapsed.toFixed(1)} 秒`);
   text('#longest', `${game.longest.toFixed(1)} 厘米`);
   text('#widest', `${game.widest.toFixed(1)} 厘米`);
