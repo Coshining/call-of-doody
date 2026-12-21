@@ -8,7 +8,7 @@ export interface Portion {
   /** 纵坐标向下增大：出口为 0，怪物从 1 向 0 逼近。 */
   top: number;
   bottom: number;
-  /** Width in logical pixels on a 342px-wide canvas. */
+  /** 粗细使用逻辑像素，战报按固定标尺换算。 */
   width: number;
   forced: boolean;
   /** 尾端下落距离、实际排出长度和速度，均以初始口距为单位。 */
@@ -89,11 +89,11 @@ export const PARAMETERS: Readonly<GameParameters> = {
   forceSpeed: 1.65,
   highPressureSpeed: 1.05,
   monsterSpeed: 0.0435,
-  chewBase: 0.08,
-  chewPerLength: 4.5,
+  chewBase: 0.05,
+  chewPerLength: 3,
   swallowDuration: 0.18,
-  fullnessPerWidth: 0.75,
-  fullnessPerLength: 30,
+  fullnessPerWidth: 0.4,
+  fullnessPerLength: 12,
   minWidth: 9,
   maxWidth: 35,
   feedbackDuration: 0.3,

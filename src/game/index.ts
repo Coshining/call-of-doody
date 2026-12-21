@@ -1,7 +1,13 @@
-import { type Action, type Feedback, type Game, type Mouth, PARAMETERS, type Portion, type Sound } from './model';
+import { type Action, type Feedback, type Game, PARAMETERS, type Portion } from './model';
 
 export type { Action, Feedback, Game, GameParameters, Mouth, Phase, Portion, Sound } from './model';
 export { PARAMETERS } from './model';
+
+// 本次试验固定初始口距为 100 厘米，粗细沿用 215 逻辑像素的标尺，与渲染缩放无关。
+function recordSize(game: Game, portion: Portion): void {
+  game.longest = Math.max(game.longest, portion.length * 100);
+  game.widest = Math.max(game.widest, portion.width * 100 / 215);
+}
 
 export function createGame(): Game {
   return {
@@ -14,59 +20,38 @@ export function createGame(): Game {
 }
 
 export function act(game: Game, action: Action): void {
-  if (game.phase !== 'playing') return;
+  if (game.phase !== 'playing' || game.forced) return;
   if (action === 'cancel') {
-    if (game.forced) return;
-    if (game.held && game.emissionPortion) cutEmission(game);
     game.held = false;
     return;
   }
   if (action === 'hold') {
-    if (game.forced) return;
     game.held = true;
     if (game.emissionPortion) cutEmission(game);
     return;
   }
   if (action === 'release') {
-    if (game.forced || !game.held) return;
+    if (!game.held) return;
     game.held = false;
-    if (game.emissionPortion) cutEmission(game);
     if (game.pressure > 0) emit(game, false);
     return;
   }
 
-  if (!game.held && !game.emissionPortion) {
-    game.effort = 1;
-    game.sounds.push('push');
-    const width = PARAMETERS.minWidth + PARAMETERS.pushPressure / PARAMETERS.maxPressure * (PARAMETERS.maxWidth - PARAMETERS.minWidth);
-    const portion = makePortion(PARAMETERS.pushPressure, width, false);
-    portion.targetLength = 0.12;
-    portion.length = portion.targetLength;
-    game.portions.push(portion);
-    game.longest = Math.max(game.longest, portion.length * 100 / 215);
-    game.widest = Math.max(game.widest, width * 100 / 342);
-    return;
-  }
-
-  if (!game.held && game.emissionPortion) {
-    game.effort = 1;
-    game.sounds.push('push');
-    const width = PARAMETERS.minWidth + game.pressure / PARAMETERS.maxPressure * (PARAMETERS.maxWidth - PARAMETERS.minWidth);
-    const portion = makePortion(game.pressure, width, false);
-    portion.targetLength = game.pressure / PARAMETERS.maxPressure * 0.12;
-    portion.length = portion.targetLength;
-    game.portions.push(portion);
-    game.longest = Math.max(game.longest, portion.length * 100 / 215);
-    game.widest = Math.max(game.widest, width * 100 / 342);
-    game.pressure = 0;
-    return;
-  }
   game.effort = 1;
   game.sounds.push('push');
+  if (!game.held) {
+    // 开放点按独立成份，不改写正在释放的长条或累积下一份压力。
+    const portion = makePortion(PARAMETERS.pushPressure, false);
+    portion.length = portion.targetLength;
+    portion.bottom = portion.length;
+    game.peak = Math.max(game.peak, PARAMETERS.pushPressure);
+    game.portions.push(portion);
+    recordSize(game, portion);
+    return;
+  }
   game.pressure = Math.min(PARAMETERS.maxPressure, game.pressure + PARAMETERS.pushPressure);
   game.peak = Math.max(game.peak, game.pressure);
   if (game.pressure >= PARAMETERS.maxPressure) forceEmit(game);
-  else if (!game.held && !game.emissionPortion) emit(game, false);
 }
 
 export function step(game: Game, seconds: number): void {
@@ -90,8 +75,7 @@ function advance(game: Game, dt: number): void {
   updateMouth(game, dt);
   updatePortions(game, dt);
   if (game.mouth === 'open') {
-    const speed = game.distance <= 0.01 ? PARAMETERS.monsterSpeed * 1.8 : PARAMETERS.monsterSpeed;
-    game.distance = Math.max(0, game.distance - speed * dt);
+    game.distance = Math.max(0, game.distance - PARAMETERS.monsterSpeed * dt);
   }
   if (game.fullness >= 100) {
     game.fullness = 100;
@@ -166,7 +150,7 @@ function updatePortions(game: Game, dt: number): void {
   const amount = Math.min(portion.targetLength - portion.length, portion.targetLength * dt / duration);
   portion.length += amount;
   portion.bottom = portion.top + portion.length;
-  if (portion.contact === 'hit') addFullness(game, amount, 0);
+  if (portion.contact === 'hit') addFullness(game, amount, portion.width);
   else {
     portion.travelled += portion.speed * dt;
     portion.top = portion.travelled;
@@ -178,8 +162,7 @@ function updatePortions(game: Game, dt: number): void {
     }
     if (portion.top > 1 && portion.contact !== 'hit') game.portions.splice(game.portions.indexOf(portion), 1);
   }
-  game.longest = Math.max(game.longest, portion.length * 100 / 215);
-  game.widest = Math.max(game.widest, portion.width * 100 / 342);
+  recordSize(game, portion);
   if (portion.length >= portion.targetLength) {
     game.emissionPressure = 0;
     game.emissionPortion = null;
@@ -190,9 +173,7 @@ function updatePortions(game: Game, dt: number): void {
 function emit(game: Game, forced: boolean): void {
   if (game.pressure <= 0 || game.emissionPortion) return;
   const pressure = game.pressure;
-  const width = PARAMETERS.minWidth + pressure / PARAMETERS.maxPressure * (PARAMETERS.maxWidth - PARAMETERS.minWidth);
-  const portion = makePortion(pressure, width, forced);
-  portion.targetLength = pressure / PARAMETERS.maxPressure * (forced ? 0.9 : 0.8);
+  const portion = makePortion(pressure, forced);
   game.portions.push(portion);
   game.emissionPortion = portion;
   game.emissionPressure = pressure;
@@ -207,11 +188,13 @@ function emit(game: Game, forced: boolean): void {
   } else game.relief = 1;
 }
 
-function makePortion(pressure: number, width: number, forced: boolean): Portion {
+function makePortion(pressure: number, forced: boolean): Portion {
+  const ratio = pressure / PARAMETERS.maxPressure;
+  const width = PARAMETERS.minWidth + ratio * (PARAMETERS.maxWidth - PARAMETERS.minWidth);
   return {
     top: 0, bottom: 0, width, forced, travelled: 0, length: 0,
     speed: forced ? PARAMETERS.forceSpeed : pressure >= PARAMETERS.clampThreshold ? PARAMETERS.highPressureSpeed : PARAMETERS.portionSpeed,
-    contact: 'falling', targetLength: 0,
+    contact: 'falling', targetLength: ratio * (forced ? 0.9 : 0.8),
   };
 }
 
@@ -234,17 +217,16 @@ function forceEmit(game: Game): void {
 
 function feed(game: Game, length: number, width: number): void {
   if (length <= 0) return;
+  game.mouth = 'chew';
+  game.mouthRemaining = PARAMETERS.chewBase;
   addFullness(game, length, width);
-  if (game.mouth === 'open') {
-    game.mouth = 'chew';
-    game.mouthRemaining = PARAMETERS.chewBase + length * PARAMETERS.chewPerLength;
-  }
-  game.sounds.push('rumble');
   setFeedback(game, 'hit');
 }
 
 function addFullness(game: Game, length: number, width: number): void {
-  game.fullness = Math.min(100, game.fullness + length * PARAMETERS.fullnessPerLength + width * PARAMETERS.fullnessPerWidth / 100);
+  const gain = length * (PARAMETERS.fullnessPerLength + width * PARAMETERS.fullnessPerWidth);
+  game.fullness = Math.min(100, game.fullness + gain);
+  game.mouthRemaining += length * PARAMETERS.chewPerLength;
 }
 
 function setFeedback(game: Game, feedback: Exclude<Feedback, null>): void {

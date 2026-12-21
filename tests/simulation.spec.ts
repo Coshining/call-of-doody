@@ -64,6 +64,8 @@ test('松手按时间排出；夹断结算已排出部分并返还未排出压�
   act(whole, 'release');
   step(whole, 1.4);
   expect(whole.pressure).toBe(0);
+  expect(whole.longest).toBeCloseTo(57.6);
+  expect(whole.widest).toBeCloseTo(game.widest);
   expect(whole.longest).toBeGreaterThan(game.longest);
   expect(whole.fullness).toBeGreaterThan(game.fullness);
   expect(game.pressure / 72 + game.longest / whole.longest).toBeCloseTo(1);
@@ -86,20 +88,23 @@ test('贴脸先接住前段，后续只按新增长度进食，夹断立即停�
   expect(cut.fullness).toBe(partial);
   step(near, 1);
   expect(near.fullness).toBeGreaterThan(partial);
-  const far = createGame();
-  step(far, 19);
-  act(far, 'hold');
-  for (let i = 0; i < 9; i++) act(far, 'push');
+  const far = charge(9);
   act(far, 'release');
   step(far, 1.5);
   expect(near.fullness).toBeCloseTo(far.fullness);
+  expect(near.mouth).toBe('chew');
+  expect(near.portions).toHaveLength(1);
+  step(near, near.mouthRemaining + 0.01);
+  expect(near.mouth).toBe('swallow');
+  expect(near.portions).toHaveLength(1);
+  step(near, near.mouthRemaining + 0.01);
+  expect(near.mouth).toBe('open');
   expect(near.portions).toHaveLength(0);
-  step(near, 4);
   expect(near.fullness).toBeCloseTo(far.fullness);
   expect(near.sounds.filter(sound => sound === 'swallow')).toHaveLength(1);
 });
 
-test('每四秒夹紧蓄压十次再释放可在目标时限内获胜，保守连点不能轻松获胜', () => {
+test('每 3.8 秒夹紧蓄压十次再释放，七轮内获胜', () => {
   const paced = createGame();
   for (let cycle = 0; cycle < 7 && paced.phase === 'playing'; cycle++) {
     act(paced, 'hold');
@@ -110,17 +115,20 @@ test('每四秒夹紧蓄压十次再释放可在目标时限内获胜，保守�
   expect(paced.phase).toBe('won');
   expect(paced.elapsed).toBeGreaterThanOrEqual(20);
   expect(paced.elapsed).toBeLessThanOrEqual(40);
+});
 
+test('每 0.4 秒开放单点，偶尔接食仍会被咬', () => {
   const cautious = createGame();
-  while (cautious.elapsed < 22 && cautious.phase === 'playing') {
+  while (cautious.elapsed < 80 && cautious.phase === 'playing') {
     act(cautious, 'push');
     step(cautious, 0.4);
   }
   expect(cautious.phase).toBe('lost');
+  expect(cautious.fullness).toBeGreaterThan(0);
   expect(cautious.fullness).toBeLessThan(100);
 });
 
-test('閉嘴時接觸只判一次錯過，夾緊蓄壓持續肚鳴並在觸頂強噴清除夾緊', () => {
+test('闭嘴接触只判一次错过，夹紧蓄压肠鸣，强喷清除夹紧', () => {
   const game = createGame();
   game.mouth = 'chew';
   game.mouthRemaining = 20;
