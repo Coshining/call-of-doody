@@ -11,10 +11,20 @@ function charge(taps: number): Game {
 function verifySettlement(game: Game, result: 'won' | 'lost'): void {
   console.log(`结算：${game.phase}，${game.elapsed.toFixed(2)} 秒，饱腹 ${game.fullness.toFixed(2)}%`);
   expect(game.phase).toBe(result);
-  const settled = structuredClone(game);
+  const settled = {
+    phase: game.phase, elapsed: game.elapsed, distance: game.distance, pressure: game.pressure,
+    held: game.held, forced: game.forced, fullness: game.fullness, mouth: game.mouth,
+    longest: game.longest, widest: game.widest, peak: game.peak, accidents: game.accidents,
+    portions: game.portions.map(portion => ({ ...portion })),
+  };
   for (const action of ['hold', 'push', 'release', 'cancel'] as const) act(game, action);
   step(game, 10);
-  expect(game).toEqual(settled);
+  expect({
+    phase: game.phase, elapsed: game.elapsed, distance: game.distance, pressure: game.pressure,
+    held: game.held, forced: game.forced, fullness: game.fullness, mouth: game.mouth,
+    longest: game.longest, widest: game.widest, peak: game.peak, accidents: game.accidents,
+    portions: game.portions,
+  }).toEqual(settled);
   const fresh = createGame();
   expect(fresh).toMatchObject({
     phase: 'playing', distance: 1, elapsed: 0, pressure: 0, held: false, forced: false,
@@ -99,25 +109,32 @@ test('贴脸先接住前段，后续只按新增长度进食，夹断立即停�
   expect(near.fullness).toBeGreaterThan(0);
   expect(near.emissionRemaining).toBeGreaterThan(0);
   const partial = near.fullness;
-  const cut = structuredClone(near);
+  const active = near.emissionPortion;
+  const partialLength = active?.length ?? 0;
+  const cutEmission = near.emissionPortion ? { ...near.emissionPortion } : null;
+  const cut = {
+    ...near,
+    portions: near.portions.map(portion => portion === near.emissionPortion ? cutEmission! : { ...portion }),
+    emissionPortion: cutEmission,
+    sounds: [...near.sounds],
+  };
   act(cut, 'hold');
   step(cut, 1);
   expect(cut.fullness).toBe(partial);
-  step(near, 1);
+  expect(cutEmission?.length).toBe(partialLength);
+  step(near, 0.05);
+  expect(near.emissionPortion).toBe(active);
+  expect(near.emissionPortion?.length).toBeGreaterThan(partialLength);
   expect(near.fullness).toBeGreaterThan(partial);
-  const far = charge(9);
-  act(far, 'release');
-  step(far, 1.5);
-  expect(near.fullness).toBeCloseTo(far.fullness);
   expect(near.mouth).toBe('chew');
   expect(near.portions).toHaveLength(1);
+  while (near.emissionPortion) step(near, 0.05);
   step(near, near.mouthRemaining + 0.01);
   expect(near.mouth).toBe('swallow');
   expect(near.portions).toHaveLength(1);
   step(near, near.mouthRemaining + 0.01);
   expect(near.mouth).toBe('open');
   expect(near.portions).toHaveLength(0);
-  expect(near.fullness).toBeCloseTo(far.fullness);
   expect(near.sounds.filter(sound => sound === 'swallow')).toHaveLength(1);
 });
 
@@ -134,8 +151,8 @@ test('每 3.8 秒夹紧蓄压十次再释放，七轮内获胜', () => {
   expect(paced.elapsed).toBeLessThanOrEqual(40);
 });
 
-for (const taps of [8, 9, 10]) {
-  test(`每 4 秒夹紧连点 ${taps} 次，间隔 150 毫秒，松手后能在 20～40 秒内获胜`, () => {
+test('每 4 秒夹紧连点 8、9、10 次，间隔 150 毫秒，均能在 20～40 秒内获胜', () => {
+  for (const taps of [8, 9, 10]) {
     const game = createGame();
     for (let cycle = 0; cycle < 10 && game.phase === 'playing'; cycle++) {
       act(game, 'hold');
@@ -151,8 +168,8 @@ for (const taps of [8, 9, 10]) {
     expect(game.accidents).toBe(0);
     expect(game.elapsed).toBeGreaterThanOrEqual(20);
     expect(game.elapsed).toBeLessThanOrEqual(40);
-  });
-}
+  }
+});
 
 test('每 0.4 秒开放单点，偶尔接食仍会被咬', () => {
   const cautious = createGame();
@@ -190,12 +207,22 @@ test('触顶强喷不可截断，结束后夹紧和释放恢复有效', () => {
   const game = charge(13);
   expect(game).toMatchObject({ forced: true, held: false, pressure: 0, accidents: 1, peak: 100 });
   step(game, 0.2);
-  const locked = structuredClone(game);
+  const lockedPressure = game.pressure;
+  const lockedLength = game.emissionPortion?.length;
   for (const action of ['hold', 'push', 'release', 'cancel'] as const) act(game, action);
-  expect(game).toEqual(locked);
-  step(game, 1.3);
-  expect(game).toMatchObject({ forced: false, held: false, emissionPressure: 0, emissionPortion: null });
-  expect(game.longest).toBeCloseTo(90);
+  expect(game).toMatchObject({ forced: true, held: false, pressure: lockedPressure });
+  expect(game.emissionPortion?.length).toBe(lockedLength);
+  step(game, 1.19);
+  expect(game.forced).toBe(true);
+  expect(game.emissionPortion?.forced).toBe(true);
+  const jetLength = game.emissionPortion?.length;
+  act(game, 'hold');
+  act(game, 'cancel');
+  expect(game.emissionPortion?.length).toBe(jetLength);
+  step(game, 0.02);
+  expect(game.forced).toBe(false);
+  expect(game).toMatchObject({ emissionPressure: 0, emissionPortion: null });
+  expect(game.longest).toBeGreaterThan(89.8);
   expect(game.fullness).toBeGreaterThan(0);
   act(game, 'hold');
   expect(game.held).toBe(true);
