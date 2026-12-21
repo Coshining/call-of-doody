@@ -66,9 +66,9 @@ export function act(game: Game, action: Action): void {
   }
 
   if (action === 'release') {
-    if (game.forced) return;
+    if (game.forced || !game.held) return;
     game.held = false;
-    emit(game, false);
+    if (game.pressure > 0) emit(game, false);
     return;
   }
 
