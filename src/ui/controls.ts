@@ -75,7 +75,7 @@ export function bindControls(
     let button: HTMLButtonElement;
     if (key === 'KeyA') button = push;
     else if (key === 'KeyD') button = hold;
-    else if ((key === 'Space' || key === 'Enter') && (event.target === push || event.target === hold)) {
+    else if ((key === 'Space' || key === 'Enter') && event.target instanceof HTMLButtonElement && (event.target === push || event.target === hold)) {
       button = event.target;
       keyboardClicks.add(button);
     } else return;
