@@ -5,15 +5,18 @@ export type Sound = 'push' | 'rumble' | 'release' | 'swallow' | 'burst';
 export type Feedback = 'hit' | 'miss' | 'cut' | 'burst' | null;
 
 export interface Portion {
-  /** Absolute vertical coordinates: outlet is 1; the monster approaches 0. */
+  /** 纵坐标向下增大：出口为 0，怪物从 1 向 0 逼近。 */
   top: number;
   bottom: number;
   /** Width in logical pixels on a 342px-wide canvas. */
   width: number;
   forced: boolean;
-  /** Distance travelled from the outlet and total produced length. */
+  /** 尾端下落距离、实际排出长度和速度，均以初始口距为单位。 */
   travelled: number;
   length: number;
+  targetLength: number;
+  speed: number;
+  contact: 'falling' | 'hit' | 'miss';
 }
 
 export interface Game {
@@ -23,8 +26,10 @@ export interface Game {
   forced: boolean;
   mouth: Mouth;
   fullness: number;
+  /** 嘴到出口的剩余距离，初始为 1，归零时被咬。 */
   distance: number;
   elapsed: number;
+  /** 战报尺寸，单位厘米。 */
   longest: number;
   widest: number;
   peak: number;
@@ -34,8 +39,12 @@ export interface Game {
   feedback: Feedback;
   effort: number;
   relief: number;
-  /** Internal simulation clocks, in seconds. */
+  /** 当前份开始时的压力快照；pressure 只保存尚未消耗的压力。 */
+  emissionPressure: number;
+  emissionPortion: Portion | null;
+  /** 秒；强喷计时包含喷射后的锁定期。 */
   emissionRemaining: number;
+  rumbleRemaining: number;
   mouthRemaining: number;
   feedbackRemaining: number;
 }
@@ -48,19 +57,21 @@ export interface GameParameters {
   autonomousPressure: number;
   maxAutonomousPressure: number;
   autonomousRamp: number;
-  releaseDuration: number;
   forceDuration: number;
+  releaseDuration: number;
   portionSpeed: number;
+  forceSpeed: number;
+  highPressureSpeed: number;
   monsterSpeed: number;
   chewBase: number;
   chewPerLength: number;
   swallowDuration: number;
-  fullnessPerPressure: number;
+  fullnessPerWidth: number;
   fullnessPerLength: number;
   minWidth: number;
   maxWidth: number;
   feedbackDuration: number;
-  expressionRise: number;
+  rumbleInterval: number;
   expressionFall: number;
 }
 
@@ -72,18 +83,20 @@ export const PARAMETERS: Readonly<GameParameters> = {
   autonomousPressure: 7,
   maxAutonomousPressure: 19,
   autonomousRamp: 1.2,
-  releaseDuration: 0.55,
   forceDuration: 1.4,
-  portionSpeed: 0.72,
+  releaseDuration: 0.7,
+  portionSpeed: 0.6,
+  forceSpeed: 1.65,
+  highPressureSpeed: 1.05,
   monsterSpeed: 0.0435,
-  chewBase: 1.15,
-  chewPerLength: 3.1,
-  swallowDuration: 0.38,
-  fullnessPerPressure: 0.52,
-  fullnessPerLength: 25,
+  chewBase: 0.08,
+  chewPerLength: 4.5,
+  swallowDuration: 0.18,
+  fullnessPerWidth: 0.75,
+  fullnessPerLength: 30,
   minWidth: 9,
   maxWidth: 35,
   feedbackDuration: 0.3,
-  expressionRise: 0.09,
+  rumbleInterval: 0.45,
   expressionFall: 0.75,
 };
