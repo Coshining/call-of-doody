@@ -140,5 +140,7 @@ export function radio(c: Pen, g: Game, time: number): void {
   line(c, 'M13 25V13H26M13 94V108H26M175 108H163M175 108L178 96M186 13H197L194 25', 2.4, paper);
   c.restore();
   gauge(c, g, time, alarm);
+  c.fillStyle = ink;
+  c.fillRect(304, 0, 38, 40);
   hazard(c, 118);
 }
