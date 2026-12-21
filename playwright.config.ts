@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   outputDir: './logs/playwright',
+  workers: 1,
   reporter: 'list',
   use: {
     browserName: 'chromium',

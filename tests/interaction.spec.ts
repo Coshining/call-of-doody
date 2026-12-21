@@ -1,80 +1,154 @@
-import { expect, test } from '@playwright/test';
-import { assertNoScroll, mobile } from './offline';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { assertNoScroll, mobile, test } from './offline';
 
-test.use({ viewport: mobile.viewport });
+test.use(mobile);
 
-test('手机双指可独立蓄压和夹紧，触摸取消后解除夹紧', async ({ browser }) => {
-  const context = await browser.newContext(mobile);
-  const page = await context.newPage();
+async function touchPoint(button: Locator, id: number) {
+  await expect(button).toBeInViewport({ ratio: 0.99 });
+  const box = await button.boundingBox();
+  if (!box) throw new Error(`无法定位触点 ${id}`);
+  return { id, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function pressure(game: Page): Promise<number> {
+  const label = await game.locator('#game-canvas').getAttribute('aria-label');
+  const match = label?.match(/^肠压 (\d+)%$/);
+  if (!match) throw new Error(`无法读取肠压：${label}`);
+  return Number(match[1]);
+}
+
+async function thumbs(game: Page) {
+  const right = await touchPoint(game.locator('#hold'), 1);
+  const left = await touchPoint(game.locator('#push'), 2);
+  expect(left.x).toBeLessThan(right.x);
+  const cdp = await game.context().newCDPSession(game);
+  const send = (type: 'touchStart' | 'touchEnd' | 'touchCancel', ...touchPoints: typeof left[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  return {
+    hold: () => send('touchStart', right),
+    push: () => send('touchStart', right, left),
+    // Chromium 的部分抬指传离开的触点，空数组会结束全部触点。
+    liftLeft: () => send('touchEnd', left),
+    liftRight: () => send('touchEnd', right),
+    cancel: () => send('touchCancel'),
+    detach: () => cdp.detach(),
+  };
+}
+
+test('手机双指可独立蓄压和夹紧，触摸取消后解除夹紧', async ({ game }) => {
+  const hold = game.locator('#hold');
+  const push = game.locator('#push');
+  const fingers = await thumbs(game);
   try {
-    await page.goto(new URL('../dist/index.html', import.meta.url).href);
-    const hold = page.locator('#hold');
-    const push = page.locator('#push');
-    const holdBox = await hold.boundingBox();
-    const pushBox = await push.boundingBox();
-    expect(holdBox).not.toBeNull();
-    expect(pushBox).not.toBeNull();
-    if (!holdBox || !pushBox) throw new Error('夹紧和用力按钮必须在视口内');
-
-    const center = (box: { x: number; y: number; width: number; height: number }) => ({
-      x: box.x + box.width / 2,
-      y: box.y + box.height / 2,
-    });
-    const holdPoint = center(holdBox);
-    const pushPoint = center(pushBox);
-    const cdp = await context.newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchStart', touchPoints: [{ ...holdPoint, id: 1 }],
-    });
+    await fingers.hold();
     await expect(hold).toHaveAttribute('aria-pressed', 'true');
-
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchStart', touchPoints: [{ ...holdPoint, id: 1 }, { ...pushPoint, id: 2 }],
-    });
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchEnd', touchPoints: [{ ...holdPoint, id: 1 }],
-    });
+    await fingers.push();
+    await expect(push).toHaveAttribute('data-down', '');
+    await expect.poll(() => pressure(game)).toBeGreaterThan(0);
+    await game.screenshot({ path: 'logs/playwright/mobile-dual-touch.png' });
+    await fingers.liftLeft();
+    await expect(push).not.toHaveAttribute('data-down');
     await expect(hold).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#game-canvas')).toHaveAttribute('aria-label', /肠压 (?!0%)/);
-    await assertNoScroll(page);
+    const first = await pressure(game);
+    expect(first).toBeGreaterThan(0);
+    await assertNoScroll(game);
 
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await fingers.push();
+    await expect.poll(() => pressure(game)).toBeGreaterThan(first);
+    await fingers.cancel();
+    await expect(push).not.toHaveAttribute('data-down');
     await expect(hold).toHaveAttribute('aria-pressed', 'false');
-    await assertNoScroll(page);
-    await page.screenshot({ path: 'logs/playwright/mobile-dual-touch.png' });
-    await cdp.detach();
+    await assertNoScroll(game);
   } finally {
-    await context.close();
+    await fingers.detach();
   }
 });
 
-test('键盘用力和静音按钮均更新可访问状态', async ({ page }) => {
-  await expect(page.getByRole('status')).toHaveAttribute('aria-atomic', 'true');
-  await page.keyboard.press('a');
-  await expect(page.locator('#game-canvas')).toHaveAttribute('aria-label', /肠压 (?!0%)/);
-  const mute = page.getByRole('button', { name: '静音' });
+test('键盘用力和静音按钮均更新可访问状态', async ({ game }) => {
+  await expect(game.getByRole('status')).toHaveAttribute('aria-atomic', 'true');
+  const hold = game.locator('#hold');
+  await game.keyboard.down('d');
+  await expect(hold).toHaveAttribute('aria-pressed', 'true');
+  await game.keyboard.press('a');
+  await expect.poll(() => pressure(game)).toBeGreaterThan(0);
+  await game.keyboard.up('d');
+  await expect(hold).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => pressure(game)).toBe(0);
+
+  const mute = game.locator('#mute');
+  await expect(mute).toHaveRole('button');
+  await expect(mute).toHaveAccessibleName('静音');
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
   await mute.click();
+  await expect(mute).toHaveAccessibleName('取消静音');
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
   await mute.click();
+  await expect(mute).toHaveAccessibleName('静音');
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('不操作最终失败，重开复位整局状态和统计', async ({ page }) => {
-  await expect(page.locator('#report')).toBeVisible({ timeout: 35_000 });
-  await expect(page.locator('#report')).toHaveAttribute('data-phase', 'lost');
-  await expect(page.getByRole('heading', { level: 1 })).not.toBeEmpty();
-  await expect(page.locator('#report dl dt')).toHaveText([
+test('静音下停点后压力继续上涨，强喷锁定结束后恢复夹紧', async ({ game }) => {
+  const hold = game.locator('#hold');
+  const mute = game.locator('#mute');
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect(mute).toHaveAccessibleName('取消静音');
+
+  await game.keyboard.down('d');
+  await expect(hold).toHaveAttribute('aria-pressed', 'true');
+  for (let tap = 0; tap < 8; tap += 1) await game.keyboard.press('a');
+  await expect.poll(() => pressure(game)).toBeGreaterThanOrEqual(60);
+  await game.screenshot({ path: 'logs/playwright/mobile-pressure.png' });
+
+  const stoppedAt = await pressure(game);
+  await expect(game.getByRole('status')).toContainText('肠压正在自动上升');
+  await expect.poll(() => pressure(game), { timeout: 2000 }).toBeGreaterThan(stoppedAt);
+  await expect(game.getByRole('status')).toContainText('即将失控');
+  await expect(game.getByRole('status')).toContainText('强制喷射', { timeout: 12_000 });
+  await expect(hold).toHaveAttribute('aria-pressed', 'false');
+  await expect(hold).toHaveAttribute('aria-disabled', 'true');
+  await game.keyboard.up('d');
+
+  await expect(hold).toHaveAttribute('aria-disabled', 'false', { timeout: 5_000 });
+  await game.keyboard.down('d');
+  await expect(hold).toHaveAttribute('aria-pressed', 'true');
+  await game.keyboard.up('d');
+  await expect(hold).toHaveAttribute('aria-pressed', 'false');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await assertNoScroll(game);
+});
+
+test('不操作最终失败，重开复位整局状态和统计', async ({ game }) => {
+  test.setTimeout(60_000);
+  const report = game.locator('#report');
+  const hold = game.locator('#hold');
+  const push = game.locator('#push');
+  const gauge = game.getByRole('progressbar', { name: /饱腹/ });
+  await expect(report).toBeHidden();
+  await expect(report).toBeVisible({ timeout: 45_000 });
+  await expect(report).toHaveAttribute('data-phase', 'lost');
+  await expect(report.getByRole('heading', { level: 1 })).not.toBeEmpty();
+  await expect(report.locator('dl dt')).toHaveText([
     '本局用时', '单次最长', '最大粗细', '最高肠压', '失控事故',
   ]);
-  await expect(page.locator('#report dl dd')).toHaveCount(5);
-  await expect(page.locator('#retry')).toBeVisible();
-  await page.screenshot({ path: 'logs/playwright/desktop-lost.png' });
+  await expect(report.locator('dl dd')).toHaveText([
+    /^[1-9]\d*(\.\d+)? 秒$/, '0.0 厘米', '0.0 厘米', '0%', '0 次',
+  ]);
+  await expect(hold).toBeDisabled();
+  await expect(push).toBeDisabled();
+  const retry = game.locator('#retry');
+  await expect(retry).toBeVisible();
+  await expect(retry).toHaveAccessibleName('再来一局');
+  await game.screenshot({ path: 'logs/playwright/mobile-lost.png' });
 
-  await page.getByRole('button', { name: '再来一局' }).click();
-  await expect(page.locator('#report')).toBeHidden();
-  await expect(page.getByRole('progressbar', { name: /饱腹/ })).toHaveAttribute('aria-valuenow', '0');
-  await expect(page.locator('#hold')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#game-canvas')).toHaveAttribute('aria-label', '肠压 0%');
-  await assertNoScroll(page);
+  await retry.tap();
+  await expect(report).toBeHidden();
+  await expect(gauge).toHaveAttribute('aria-valuenow', '0');
+  await expect(hold).toBeEnabled();
+  await expect(push).toBeEnabled();
+  await expect(hold).toHaveAttribute('aria-pressed', 'false');
+  await expect(game.locator('#game-canvas')).toHaveAttribute('aria-label', '肠压 0%');
+  await push.tap();
+  await expect(gauge).toHaveAttribute('aria-valuenow', /^[1-9]\d?$/);
+  await assertNoScroll(game);
 });
