@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="342" height="608" viewBox="0 0 342 608"
+     role="img" aria-labelledby="title desc" fill="#1e1b29" font-weight="bold"
+     font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <title id="title">《屎命召唤》战地大特写</title>
+  <desc id="desc">士兵满头大汗，肠压升到 92%，饱腹度 68% 的怪物还在咀嚼。左手点按用力，右手按住夹紧。</desc>
+  <rect width="342" height="608" fill="#ffe8a6"/>
+  <defs>
+    <pattern id="dd-dot" width="7" height="7" patternUnits="userSpaceOnUse"><circle fill="#ca7738" r="1.3" cx="3" cy="3"/></pattern>
+    <pattern id="dd-stripe" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 0h9L0 18h-9ZM18 0h9l-9 18H9Z" fill="#ffce40"/></pattern>
+  </defs>
+  <g id="scene">
+    <circle cx="171" cy="302" r="132" fill="#fff7cf"/>
+    <path fill="url(#dd-dot)" opacity=".55" d="M0 60H342L273 210 342 185V372L270 316 342 423V600H0V366L69 335 0 321Z"/>
+    <path fill="#fff6d2" d="M0 183L130 246 0 215M342 256L239 278 342 235M0 381L108 296 0 355M342 399L231 305 342 364"/>
+    <path fill="#ce7750" d="M0 455V315H26V361H39V390H51V334H57V325H82V365H90V445L260 454V382H284V340H307V387H316V292H342V470Z" opacity=".45"/>
+    <path fill="#524353" d="M0 407H12L10 339H16L21 396H32V372H47V424H64V389H88V457H256V420H279V390H296V407H311V358H342V512H0Z"/>
+    <path stroke="#ffdea2" stroke-width="5" stroke-dasharray="5 6" d="M40 383V424M321 368V422M332 368V398M72 398V420M287 400V429"/>
+    <path fill="#38313e" d="M0 430L58 421 110 442 234 439 342 422V608H0Z"/>
+    <path d="M0 471H342V482H0Z" fill="url(#dd-stripe)"/>
+    <path fill="#282635" d="M0 483H342V608H0Z"/>
+    <path fill="#655969" d="M12 531H330V595H12Z"/>
+  </g>
+  <g id="seat" transform="translate(171 141)" stroke="#1e1b29" stroke-linejoin="round" stroke-linecap="round" stroke-width="4">
+    <path d="M-93 0H93L80 31H-78Z" fill="#66766b"/>
+    <path d="M-74 6Q-91 46-54 60Q-17 72 0 48Q24 75 55 60Q92 45 73 6Z" fill="#ffac86"/>
+    <path d="M-75 22Q-77 61-33 53Q-8 49 0 28Q10 59 51 53L64 51Q35 76 0 47Q-25 73-58 56Q-78 44-75 22" fill="#fa745f" stroke="none"/>
+    <path d="M0 48Q4 36-2 26M-61 21L-56 16M-57 29L-48 21M53 19L48 25M61 21L56 27" fill="none" stroke-width="3"/>
+    <path d="M-82-4H82V12H-82Z" fill="#536856"/><rect x="-18" y="-6" width="36" height="21" rx="3" fill="#f4c65f"/>
+    <path d="M-33 3H-48M34 3H49M-85 30L-94 36-88 43-97 46M88 28L95 34 88 41 96 45" fill="none"/>
+  </g>
+  <g id="radio">
+    <path d="M0 0H342V139H0Z"/>
+    <path d="M8 9H334V127H8Z" fill="#ff6047"/>
+    <path d="M8 9L111 64 8 44M8 119L126 73 45 128M291 9L179 64 334 24M300 127L169 66 334 94" fill="#ffc750"/>
+    <g id="face" transform="translate(112 69) scale(1.05)" stroke="#1e1b29" stroke-linejoin="round" stroke-linecap="round" stroke-width="4">
+      <path d="M-59 8Q-59-47 0-48Q57-49 57 8L47 37 26 57H-24L-51 37Z" fill="#ff8e64"/>
+      <path d="M-37 34L-19 18 2 24 28 17 42 39 21 55H-22Z" fill="#ffbb87" stroke="none"/>
+      <path d="M-52-17Q-50 17-21 17Q-1 16-2-9M4-9Q6 23 32 16Q53 12 49-18" fill="#fffdeb"/>
+      <path d="M-49-12L-7-2M48-12L7-2" stroke-width="8"/>
+      <path stroke-width="6" d="M-16 7v2M19 7v2"/>
+      <path fill="#fffdeb" d="M-24 42Q-19 21 0 25Q20 21 25 43Q0 37-24 42Z"/>
+      <path stroke-width="2" d="M-12 30v9M-2 28v9M9 29v8M-16 34L18 33M-3 15L-7 20 3 19M32 23L37 19M36 28L42 22" fill="none"/>
+      <path d="M-56-14Q-58-61 0-58Q52-59 59-15L29-21 14-14-26-16Z" fill="#4c7667"/>
+      <path d="M-64-23L-6-27 61-23 64-12-3-15-64-10Z" fill="#94b973"/>
+      <path d="M-14-45L0-38 15-46M-14-36L0-29 15-37" fill="none" stroke="#ffe260"/>
+      <path d="M-57-18H-45V18H-60Q-70 0-57-18M55-18H47V18H61Q72-4 55-18" fill="#4b5455"/>
+      <path d="M54 12Q58 45 32 40" fill="none"/><rect x="22" y="35" width="16" height="10" rx="4" fill="#54786a"/>
+      <path d="M-40 9Q-57 30-42 31Q-30 30-40 9M65-35Q51-20 65-19Q74-20 65-35" fill="#98fcff" stroke-width="2.5"/>
+    </g>
+    <path d="M214 9H334V127H186Z" fill="#262434"/>
+    <circle cx="233" cy="29" r="5" fill="#ff6047"/>
+    <text x="247" y="34" fill="#fff9e6" font-size="14">前线连线</text>
+    <text x="216" y="61" fill="#ffcf5a" font-size="15">肠压 ↑</text>
+    <text x="204" y="99" font-size="40" fill="#fff6dc">92%</text>
+    <path d="M206 111H320" stroke="#595365" stroke-width="8"/>
+    <path d="M206 111H311" stroke="#ff6047" stroke-width="8"/>
+    <path d="M0 130H342V137H0Z" fill="url(#dd-stripe)"/>
+  </g>
+  <g transform="translate(240 279) rotate(7)">
+    <path d="M-13 12Q-31-12-3-22L50-22Q82-9 60 13L20 18 0 33 6 16Z" fill="#fffbeb" stroke="#1e1b29" stroke-width="4" stroke-linejoin="round"/>
+    <text x="24" y="5" font-size="17" text-anchor="middle">嚼嚼…</text>
+  </g>
+  <g id="mon" transform="translate(171 394) scale(1.07)" stroke="#1e1b29" stroke-linejoin="round" stroke-linecap="round" stroke-width="4">
+    <ellipse cx="0" cy="54" rx="86" ry="10" stroke="none"/>
+    <path d="M-75-21Q-99-29-93-58Q-79-40-54-47M75-21Q99-29 93-58Q79-40 54-47" fill="#ffda53"/>
+    <path d="M-53 34Q-78 60-47 57L-27 49M53 34Q78 60 47 57L27 49" fill="#3fa397"/>
+    <path d="M-79-18Q-79-64-7-64Q72-72 80-21C131 20 66 58-2 51C-74 60-125 21-79-18Z" fill="#8bedd4"/>
+    <path d="M-87 14Q-5 65 88 12Q75 51 0 49Q-66 53-87 14" stroke="none" fill="#44bfa6"/>
+    <path d="M-53-42Q-44-50-30-50" stroke="#ecffed" stroke-width="6" fill="none"/>
+    <path d="M-78-1L-72-9M-70 1L-63-8M67 0L73-8M75 0L80-7" stroke="#ff846f"/>
+    <path d="M-52-17Q-39-36-23-18M23-18Q38-35 52-17M-21 3Q-7-1 0 5Q8-2 21 2" fill="none" stroke-width="5"/>
+    <path d="M-46 6Q-47 18-34 20M42 8Q48 18 33 21" stroke-width="3" fill="none"/>
+    <path d="M-104-9L-111 1-103 10M107-9L114 1 107 10" fill="none"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="171" y="504" font-size="15" fill="#fff6df">饱腹 68%　/　进食中</text>
+    <g stroke="#1e1b29" stroke-width="3">
+      <rect x="22" y="522" width="137" height="70" rx="15"/>
+      <rect x="183" y="522" width="137" height="70" rx="15"/>
+      <rect x="22" y="517" width="137" height="70" rx="15" fill="#ffd948"/>
+      <rect x="183" y="517" width="137" height="70" rx="15" fill="#8bedd4"/>
+    </g>
+    <text x="91" y="553" font-size="23">用力</text>
+    <text x="91" y="572" font-size="12">点按</text>
+    <text x="252" y="553" font-size="23">夹紧</text>
+    <text x="252" y="572" font-size="12">按住</text>
+  </g>
+</svg>
