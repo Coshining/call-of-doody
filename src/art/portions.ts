@@ -1,42 +1,62 @@
-import type { Game } from '../game';
-import { ink, line, oval, paint, type Pen } from './ink';
+import type { Game, Portion } from '../game';
+import { line, oval, paint, type Pen } from './ink';
 
-const outlet = 140;
-const travel = 215;
+const outletY = 190;
+const startY = 324;
 
-function segment(c: Pen, x: number, top: number, bottom: number, width: number, wobble: number, forced: boolean): void {
-  const height = Math.max(9, bottom - top);
-  const half = Math.max(5, width / 2);
-  const pinch = height < 22 ? 0.7 : 1;
-  const path = `M${-half * 0.55} 0Q${-half * 1.12} ${height * 0.12} ${-half} ${height * 0.28}
-    Q${-half * 1.08} ${height * 0.48} ${-half * pinch} ${height * 0.56}
-    Q${-half * 0.92} ${height * 0.76} ${-half * 0.68} ${height * 0.91}
-    Q0 ${height * 1.08} ${half * 0.68} ${height * 0.91}
-    Q${half * 0.92} ${height * 0.74} ${half * pinch} ${height * 0.56}
-    Q${half * 1.08} ${height * 0.38} ${half} ${height * 0.25}
-    Q${half * 0.9} ${height * 0.08} ${half * 0.5} 0Z`;
+/** 距离、产物上下沿和引导线共用一条轴，嘴的局部原点就是上唇。 */
+export function fieldY(distance: number): number {
+  return outletY + (startY - outletY) * distance;
+}
+
+export function lane(c: Pen, mouthY: number, time: number): void {
+  if (mouthY <= outletY) return;
+  const guide = new Path2D();
+  guide.moveTo(171, outletY);
+  guide.lineTo(171, mouthY);
   c.save();
-  c.translate(x + wobble, top);
-  c.rotate(wobble * 0.009);
-  paint(c, path, forced ? '#f26a4f' : '#a94f45', 3.5);
-  paint(c, `M${-half * 0.47} ${height * 0.13}Q${-half * 0.21} ${height * 0.02} ${half * 0.16} ${height * 0.12}`, '#d88464');
-  paint(c, `M${-half * 0.45} ${height * 0.23}Q${-half * 0.63} ${height * 0.42} ${-half * 0.38} ${height * 0.53}
-    Q${-half * 0.62} ${height * 0.72} ${-half * 0.35} ${height * 0.83}Q0 ${height} ${half * 0.43} ${height * 0.84}
-    Q${half * 0.63} ${height * 0.65} ${half * 0.38} ${height * 0.51}Q${half * 0.63} ${height * 0.34} ${half * 0.45} ${height * 0.23}Z`, '#d27a5d');
-  line(c, `M${-half * 0.28} ${height * 0.35}Q0 ${height * 0.41} ${half * 0.2} ${height * 0.34}
-    M${-half * 0.24} ${height * 0.65}Q0 ${height * 0.7} ${half * 0.2} ${height * 0.64}`, 1.6, '#763b42');
-  oval(c, -half * 0.22, height * 0.21, 2.2, 1.5, '#ffbd83');
+  c.setLineDash([5, 7]);
+  c.lineDashOffset = -time * 15;
+  line(c, guide, 1.5, '#b96b4e80');
   c.restore();
 }
 
-export function portions(c: Pen, g: Game, time: number, outletX: number): void {
-  for (let index = 0; index < g.portions.length; index += 1) {
-    const portion = g.portions[index];
-    const yTop = outlet + portion.top * travel;
-    const yBottom = outlet + portion.bottom * travel;
-    const wobble = Math.sin(time * 13 + index * 1.9) * (portion.forced ? 5 : 2);
-    const visibleTop = Math.min(yTop, yBottom);
-    const visibleBottom = Math.max(yTop, yBottom);
-    segment(c, outletX, visibleTop, visibleBottom, portion.width, wobble, portion.forced);
+function segment(c: Pen, portion: Portion, wobble: number): void {
+  const top = fieldY(portion.top);
+  const height = fieldY(portion.bottom) - top;
+  if (height <= 0) return;
+  const half = portion.width / 2;
+  const cap = Math.min(half, height / 2);
+  const shape = new Path2D();
+  shape.moveTo(0, 0);
+  shape.quadraticCurveTo(-half, 0, -half, cap);
+  shape.quadraticCurveTo(-half + wobble, height / 2, -half, height - cap);
+  shape.quadraticCurveTo(-half, height, 0, height);
+  shape.quadraticCurveTo(half, height, half, height - cap);
+  shape.quadraticCurveTo(half + wobble, height / 2, half, cap);
+  shape.quadraticCurveTo(half, 0, 0, 0);
+  shape.closePath();
+
+  c.save();
+  c.translate(171, top);
+  paint(c, shape, portion.forced ? '#e15e40' : '#954039', Math.min(3.2, height));
+  c.clip(shape);
+  c.scale(half / 10, height / 40);
+  paint(c, 'M-8 9Q-6 0 4 4Q9 11 6 22Q9 37-3 36Q-9 33-7 22Z', '#d67a4c');
+  paint(c, 'M-9 15Q-3 20 4 15Q0 24-9 15M-3 27Q4 30 9 23Q5 34-3 27', '#883637');
+  oval(c, -3, 10, 2.4, 3.4, '#ffcb83');
+  c.restore();
+}
+
+export function portions(c: Pen, g: Game, time: number, mouthY: number): void {
+  if (!g.portions.length || mouthY <= outletY) return;
+  c.save();
+  const lane = new Path2D();
+  lane.rect(0, outletY, 342, mouthY - outletY);
+  c.clip(lane);
+  for (const portion of g.portions) {
+    const wobble = Math.sin(time * 13 + portion.top * 6) * (portion.forced ? 5 : 2);
+    segment(c, portion, wobble);
   }
+  c.restore();
 }

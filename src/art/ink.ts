@@ -13,7 +13,7 @@ export function contour(d: string): Path2D {
   let shape = contours.get(d);
   if (!shape) {
     shape = new Path2D(d);
-    contours.set(d, shape);
+    if (contours.size < 256) contours.set(d, shape);
   }
   return shape;
 }
@@ -31,7 +31,7 @@ export function paint(c: Pen, d: string | Path2D, color: string, width = 0, edge
   }
 }
 
-export function line(c: Pen, d: string, width = 3, color = ink): void {
+export function line(c: Pen, d: string | Path2D, width = 3, color = ink): void {
   paint(c, d, '', width, color);
 }
 

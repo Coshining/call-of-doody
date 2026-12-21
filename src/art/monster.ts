@@ -1,5 +1,5 @@
 import { PARAMETERS, type Game } from '../game';
-import { both, contour, gold, ink, label, line, mint, oval, paint, paper, type Pen } from './ink';
+import { both, contour, gold, ink, line, mint, oval, paint, paper, type Pen } from './ink';
 
 const shade = '#2cbaa3';
 const deep = '#187e80';
@@ -113,40 +113,24 @@ function eat(c: Pen, chew: number, swallow: number, won: boolean): void {
   }
 }
 
-export function monster(c: Pen, g: Game, t: number, mouthY: number): void {
+export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds = 0): void {
   const hungry = g.mouth === 'open' && g.phase !== 'won';
   const chew = g.mouth === 'chew' ? Math.sin(t * 15) : 0;
   const swallow = g.mouth === 'swallow' ? 1 - g.mouthRemaining / PARAMETERS.swallowDuration : 0;
   const squash = 0.04 * chew + 0.08 * Math.sin(swallow * Math.PI);
   const fullness = g.fullness / 100;
   const walk = hungry ? Math.sin(t * 6) : 0;
+  const transition = Number.isFinite(endSeconds) ? Math.max(0, Math.min(0.55, endSeconds)) / 0.55 : 0;
+  const exit = g.phase === 'won' ? transition : 0;
+  const bite = g.phase === 'lost' ? transition : 0;
   c.save();
-  c.translate(171, mouthY);
-  c.scale(1 + fullness * 0.1 + squash, 1 - squash + walk * 0.023);
+  c.translate(171 + Math.sin(exit * Math.PI) * 18, mouthY + exit * 153 - bite * 34);
+  c.rotate(exit * 0.16 - bite * 0.13);
+  c.scale(1 + fullness * 0.1 + squash + bite * 0.22, 1 - squash + walk * 0.023 - bite * 0.18);
   limbs(c, walk);
   body(c, fullness);
   eyes(c, hungry, g.feedback === 'miss');
   if (hungry) open(c, t);
   else eat(c, chew, swallow, g.phase === 'won');
-  c.restore();
-}
-
-export function bubble(c: Pen, g: Game, mouthY: number): void {
-  if (g.phase !== 'playing') return;
-  const below = mouthY < 286;
-  const words = g.feedback === 'miss' ? '没接住！' : g.mouth === 'swallow' ? '咕咚！'
-    : g.mouth === 'chew' ? '嚼嚼…' : g.distance < 0.25 ? '开咬！' : g.fullness > 0 ? '还要！' : '饿扁啦！';
-  c.save();
-  c.translate(266, below ? mouthY + 139 : mouthY - 103);
-  c.rotate(below ? -0.07 : 0.07);
-  c.save();
-  if (below) c.scale(1, -1);
-  const balloon = 'M-29 19C-72 7-53-24-9-24C59-29 74 22 14 22L-7 22L-36 39Z';
-  c.translate(2, 3);
-  paint(c, balloon, ink, 4);
-  c.translate(-2, -3);
-  paint(c, balloon, g.feedback === 'miss' ? gold : paper, 3.5);
-  c.restore();
-  label(c, words, 1, 0, 18);
   c.restore();
 }
