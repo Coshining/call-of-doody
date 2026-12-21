@@ -22,21 +22,24 @@ let game = createGame();
 let audio: AudioContext | undefined;
 let muted = false;
 let previousTime: number | undefined;
+let accumulator = 0;
 let announced = '';
-let lastSoundCount = 0;
 let wasForced = false;
+let terminalElapsed = 0;
+const fixedStep = 1 / 120;
+const terminalHold = 0.55;
 
 function paint(): void {
-  draw(context, game, game.elapsed);
+  draw(context, game, game.elapsed, terminalElapsed);
 }
 
 function fitCanvas(): void {
   const box = canvas.getBoundingClientRect();
   if (!box.width || !box.height) return;
   // 限制高密度屏幕和大窗口的位图开销，逻辑坐标始终为 342 × 480。
-  const density = Math.min(window.devicePixelRatio || 1, 3, 1920 / box.height);
-  const width = Math.max(1, Math.round(box.width * density));
-  const height = Math.max(1, Math.round(box.height * density));
+  const density = Math.min(3, 1920 / box.height);
+  const width = Math.max(1, Math.min(1920, Math.round(box.width * density)));
+  const height = Math.max(1, Math.min(1920, Math.round(box.height * density)));
   if (canvas.width === width && canvas.height === height) return;
   canvas.width = width;
   canvas.height = height;
@@ -57,23 +60,24 @@ function icon(): void {
   mute.setAttribute('aria-pressed', String(muted));
 }
 
-function audioContext(): AudioContext | undefined {
-  if (!audio) {
-    const Context = window.AudioContext;
-    if (Context) audio = new Context();
+async function resumeAudio(): Promise<void> {
+  if (muted || document.hidden || !window.AudioContext) return;
+  try {
+    if (!audio || audio.state === 'closed') audio = new AudioContext();
+    if (audio.state !== 'running') await audio.resume();
+    playPending();
+  } catch {
+    // 部分宿主只允许特定手势解锁。下次操作再试，不阻塞本次输入。
   }
-  return audio;
 }
 
-function resumeAudio(): void {
-  const context = audioContext();
-  if (context?.state === 'suspended') void context.resume();
-}
+const tones: Record<Sound, readonly [number, number, OscillatorType]> = {
+  push: [155, 0.07, 'triangle'], rumble: [78, 0.18, 'sine'],
+  release: [240, 0.12, 'sawtooth'], swallow: [420, 0.09, 'sine'],
+  burst: [62, 0.2, 'square'],
+};
 
-function play(sound: Sound): void {
-  if (muted) return;
-  const context = audioContext();
-  if (!context || context.state !== 'running') return;
+function play(context: AudioContext, sound: Sound): void {
   const now = context.currentTime;
   const master = context.createGain();
   master.gain.setValueAtTime(0.0001, now);
@@ -81,11 +85,6 @@ function play(sound: Sound): void {
   master.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
   master.connect(context.destination);
 
-  const tones: Record<Sound, readonly [number, number, OscillatorType]> = {
-    push: [155, 0.07, 'triangle'], rumble: [78, 0.18, 'sine'],
-    release: [240, 0.12, 'sawtooth'], swallow: [420, 0.09, 'sine'],
-    burst: [62, 0.2, 'square'],
-  };
   const [frequency, duration, type] = tones[sound];
   const oscillator = context.createOscillator();
   oscillator.type = type;
@@ -103,17 +102,22 @@ function play(sound: Sound): void {
 }
 
 function playPending(): void {
-  for (; lastSoundCount < game.sounds.length; lastSoundCount += 1) play(game.sounds[lastSoundCount]);
-  if (game.sounds.length > 32) {
-    game.sounds.splice(0, game.sounds.length - 8);
-    lastSoundCount = game.sounds.length;
+  if (!game.sounds.length) return;
+  if (muted) {
+    game.sounds.splice(0);
+    return;
+  }
+  if (audio?.state !== 'running') return;
+  const pending = game.sounds.splice(0);
+  try {
+    for (const sound of pending) play(audio, sound);
+  } catch {
+    // 音频设备中断时丢弃本帧音效，主循环仍需继续。
   }
 }
 
 const controls = bindControls(push, hold, action => {
-  resumeAudio();
   act(game, action);
-  playPending();
 });
 
 function text(selector: string, value: string): void {
@@ -123,8 +127,8 @@ function text(selector: string, value: string): void {
 function finish(): void {
   report.hidden = false;
   report.dataset.phase = game.phase;
-  resultTitle.textContent = game.phase === 'won' ? '任务成功' : '任务失败';
-  text('#reason', game.phase === 'won' ? '目标已解除威胁' : '核心生产设施遭到破坏');
+  resultTitle.textContent = game.phase === 'won' ? '任务成功 · 目标已解除威胁' : '任务失败 · 怪物没吃饱，你被咬了';
+  text('#reason', game.phase === 'won' ? '怪物饱腹，地球防线守住了' : '进食进度未满，防线失守');
   text('#elapsed', `${game.elapsed.toFixed(1)} 秒`);
   text('#longest', `${game.longest.toFixed(1)} 厘米`);
   text('#widest', `${game.widest.toFixed(1)} 厘米`);
@@ -140,7 +144,16 @@ function finish(): void {
 function render(now: number): void {
   const delta = previousTime === undefined ? 0 : Math.min((now - previousTime) / 1000, 0.05);
   previousTime = now;
-  if (!document.hidden && game.phase === 'playing') step(game, delta);
+  if (document.hidden) accumulator = 0;
+  else if (game.phase === 'playing') {
+    accumulator += delta;
+    while (accumulator >= fixedStep && game.phase === 'playing') {
+      step(game, fixedStep);
+      accumulator -= fixedStep;
+    }
+    if (game.phase !== 'playing') terminalElapsed = 0;
+  }
+  if (game.phase !== 'playing' && !document.hidden) terminalElapsed += delta;
   if (wasForced && !game.forced && game.held) act(game, 'cancel');
   wasForced = game.forced;
   playPending();
@@ -163,23 +176,25 @@ function render(now: number): void {
   announced = nextStatus;
 
   if (game.phase !== 'playing') {
-    if (report.hidden) finish();
-    return;
+    if (terminalElapsed >= terminalHold) {
+      if (report.hidden) finish();
+      return;
+    }
   }
   requestAnimationFrame(render);
 }
 
 mute.addEventListener('click', () => {
   muted = !muted;
-  resumeAudio();
+  if (!muted) void resumeAudio();
   icon();
 });
 
 retry.addEventListener('click', () => {
-  resumeAudio();
   game = createGame();
   wasForced = false;
-  lastSoundCount = 0;
+  terminalElapsed = 0;
+  accumulator = 0;
   announced = '';
   previousTime = undefined;
   report.hidden = true;
@@ -193,16 +208,18 @@ function clearInputs(): void {
   controls.cancel();
   hold.setAttribute('aria-pressed', 'false');
   previousTime = undefined;
+  accumulator = 0;
 }
 
 window.addEventListener('blur', clearInputs);
 window.addEventListener('pagehide', clearInputs);
 document.addEventListener('visibilitychange', () => {
   clearInputs();
-  if (document.hidden && audio?.state === 'running') void audio.suspend();
+  if (document.hidden && audio?.state === 'running') void audio.suspend().catch(() => undefined);
 });
-window.addEventListener('keydown', () => resumeAudio(), { once: true, capture: true });
-window.addEventListener('pointerdown', () => resumeAudio(), { once: true, capture: true });
+window.addEventListener('keydown', resumeAudio, true);
+window.addEventListener('pointerdown', resumeAudio, true);
+window.addEventListener('pointerup', resumeAudio, true);
 
 icon();
 watchDensity();

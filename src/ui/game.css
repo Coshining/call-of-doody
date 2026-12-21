@@ -32,7 +32,8 @@ body {
 
 main {
   position: relative;
-  width: min(100%, calc((var(--height) - var(--top) - var(--bottom) - var(--rim)) * 9 / 16));
+  width: auto;
+  height: min(calc(var(--height) - var(--top) - var(--bottom) - var(--rim)), 177.7778vw);
   aspect-ratio: 9 / 16;
   container-type: inline-size;
   background: var(--ink);
@@ -177,7 +178,7 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
   font-size: 4.7cqw;
 }
 
-h1 {
+.dispatch h1 {
   margin: 0;
   font-size: 10cqw;
   font-weight: 900;
@@ -188,7 +189,7 @@ h1 {
 
 #report[data-phase="lost"] h1 { text-shadow: .6cqw .6cqw #ff5544; }
 .dispatch p { margin: 3cqw 0 0; }
-.dispatch .trial { margin: 0 0 3cqw; font-size: 3.4cqw; color: #5b5665; }
+.dispatch .outcome { font-size: 4.6cqw; font-weight: 900; }
 dl {
   display: grid;
   grid-template-columns: auto 1fr;
