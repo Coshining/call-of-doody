@@ -32,7 +32,8 @@ body {
 
 main {
   position: relative;
-  width: min(100%, (var(--height) - var(--top) - var(--bottom) - var(--rim)) * 9 / 16);
+  width: min(100%, 56.25vh);
+  max-height: calc(var(--height) - var(--top) - var(--bottom) - var(--rim));
   aspect-ratio: 9 / 16;
   container-type: inline-size;
   background: var(--ink);
@@ -57,7 +58,7 @@ main {
   }
 }
 
-canvas { display: block; width: 100%; }
+canvas { display: block; width: 100%; height: 78.9474%; }
 
 button {
   appearance: none;
@@ -92,7 +93,7 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
 .deck {
   position: absolute;
   inset: auto 0 0;
-  height: calc(128 / 608 * 100%);
+  height: 21.0526%;
   padding: 0 4cqw 5cqw;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -188,6 +189,7 @@ h1 {
 
 #report[data-phase="lost"] h1 { text-shadow: .6cqw .6cqw #ff5544; }
 .dispatch p { margin: 3cqw 0 0; }
+.dispatch .trial { margin: 0 0 3cqw; font-size: 3.4cqw; color: #5b5665; }
 dl {
   display: grid;
   grid-template-columns: auto 1fr;
