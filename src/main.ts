@@ -5,6 +5,8 @@ import { Volume2, VolumeX, createElement } from 'lucide';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
 const context = canvas.getContext('2d')!;
+const logicalWidth = canvas.width;
+const logicalHeight = canvas.height;
 const push = document.querySelector<HTMLButtonElement>('#push')!;
 const hold = document.querySelector<HTMLButtonElement>('#hold')!;
 const mute = document.querySelector<HTMLButtonElement>('#mute')!;
@@ -23,6 +25,30 @@ let previousTime: number | undefined;
 let announced = '';
 let lastSoundCount = 0;
 let wasForced = false;
+
+function paint(): void {
+  draw(context, game, game.elapsed);
+}
+
+function fitCanvas(): void {
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  // 限制高密度屏幕和大窗口的位图开销，逻辑坐标始终为 342 × 480。
+  const density = Math.min(window.devicePixelRatio || 1, 3, 1920 / box.height);
+  const width = Math.max(1, Math.round(box.width * density));
+  const height = Math.max(1, Math.round(box.height * density));
+  if (canvas.width === width && canvas.height === height) return;
+  canvas.width = width;
+  canvas.height = height;
+  context.setTransform(width / logicalWidth, 0, 0, height / logicalHeight, 0, 0);
+  paint();
+}
+
+function watchDensity(): void {
+  fitCanvas();
+  const query = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+  query.addEventListener('change', watchDensity, { once: true });
+}
 
 function icon(): void {
   mute.replaceChildren(createElement(muted ? VolumeX : Volume2));
@@ -118,7 +144,7 @@ function render(now: number): void {
   if (wasForced && !game.forced && game.held) act(game, 'cancel');
   wasForced = game.forced;
   playPending();
-  draw(context, game, now / 1000);
+  paint();
 
   const pressure = Math.floor(game.pressure);
   canvas.setAttribute('aria-label', `肠压 ${pressure}%`);
@@ -179,5 +205,6 @@ window.addEventListener('keydown', () => resumeAudio(), { once: true, capture: t
 window.addEventListener('pointerdown', () => resumeAudio(), { once: true, capture: true });
 
 icon();
-draw(context, game, 0);
+watchDensity();
+new ResizeObserver(fitCanvas).observe(canvas);
 requestAnimationFrame(render);

@@ -32,8 +32,7 @@ body {
 
 main {
   position: relative;
-  width: min(100%, 56.25vh);
-  max-height: calc(var(--height) - var(--top) - var(--bottom) - var(--rim));
+  width: min(100%, calc((var(--height) - var(--top) - var(--bottom) - var(--rim)) * 9 / 16));
   aspect-ratio: 9 / 16;
   container-type: inline-size;
   background: var(--ink);
@@ -58,7 +57,7 @@ main {
   }
 }
 
-canvas { display: block; width: 100%; height: 78.9474%; }
+canvas { position: absolute; inset: 0 0 auto; width: 100%; height: 78.9474%; }
 
 button {
   appearance: none;
