@@ -8,6 +8,23 @@ function charge(taps: number): Game {
   return game;
 }
 
+function verifySettlement(game: Game, result: 'won' | 'lost'): void {
+  console.log(`结算：${game.phase}，${game.elapsed.toFixed(2)} 秒，饱腹 ${game.fullness.toFixed(2)}%`);
+  expect(game.phase).toBe(result);
+  const settled = structuredClone(game);
+  for (const action of ['hold', 'push', 'release', 'cancel'] as const) act(game, action);
+  step(game, 10);
+  expect(game).toEqual(settled);
+  const fresh = createGame();
+  expect(fresh).toMatchObject({
+    phase: 'playing', distance: 1, elapsed: 0, pressure: 0, held: false, forced: false,
+    fullness: 0, mouth: 'open', longest: 0, widest: 0, peak: 0, accidents: 0, portions: [], sounds: [],
+  });
+  act(fresh, 'hold');
+  act(fresh, 'push');
+  expect(fresh.pressure).toBeGreaterThan(0);
+}
+
 test('零压松手、取消夹紧和迟到的抬手都不会凭空投食', () => {
   for (const taps of [0, 9]) {
     const game = charge(taps);
@@ -32,7 +49,7 @@ test('怪物从远处开始向屁股逼近，约 23 秒无人投喂则失败', (
   step(game, 14);
   expect(game.phase).toBe('playing');
   step(game, 2);
-  expect(game.phase).toBe('lost');
+  verifySettlement(game, 'lost');
   expect(game.distance).toBe(0);
   expect(game.elapsed).toBeCloseTo(23, 1);
 });
@@ -112,10 +129,30 @@ test('每 3.8 秒夹紧蓄压十次再释放，七轮内获胜', () => {
     act(paced, 'release');
     step(paced, 3.8);
   }
-  expect(paced.phase).toBe('won');
+  verifySettlement(paced, 'won');
   expect(paced.elapsed).toBeGreaterThanOrEqual(20);
   expect(paced.elapsed).toBeLessThanOrEqual(40);
 });
+
+for (const taps of [8, 9, 10]) {
+  test(`每 4 秒夹紧连点 ${taps} 次，间隔 150 毫秒，松手后能在 20～40 秒内获胜`, () => {
+    const game = createGame();
+    for (let cycle = 0; cycle < 10 && game.phase === 'playing'; cycle++) {
+      act(game, 'hold');
+      for (let tap = 0; tap < taps; tap++) {
+        act(game, 'push');
+        step(game, 0.15);
+      }
+      act(game, 'release');
+      step(game, 4 - taps * 0.15);
+    }
+    verifySettlement(game, 'won');
+    expect(game.fullness).toBe(100);
+    expect(game.accidents).toBe(0);
+    expect(game.elapsed).toBeGreaterThanOrEqual(20);
+    expect(game.elapsed).toBeLessThanOrEqual(40);
+  });
+}
 
 test('每 0.4 秒开放单点，偶尔接食仍会被咬', () => {
   const cautious = createGame();
@@ -123,12 +160,12 @@ test('每 0.4 秒开放单点，偶尔接食仍会被咬', () => {
     act(cautious, 'push');
     step(cautious, 0.4);
   }
-  expect(cautious.phase).toBe('lost');
+  verifySettlement(cautious, 'lost');
   expect(cautious.fullness).toBeGreaterThan(0);
   expect(cautious.fullness).toBeLessThan(100);
 });
 
-test('闭嘴接触只判一次错过，夹紧蓄压肠鸣，强喷清除夹紧', () => {
+test('闭嘴接触只判一次错过，重新张嘴也不补记收益', () => {
   const game = createGame();
   game.mouth = 'chew';
   game.mouthRemaining = 20;
@@ -147,44 +184,37 @@ test('闭嘴接触只判一次错过，夹紧蓄压肠鸣，强喷清除夹紧',
   step(game, 2);
   expect(game.fullness).toBe(fullness);
 
-  const forced = createGame();
-  act(forced, 'hold');
-  for (let i = 0; i < 13; i++) act(forced, 'push');
-  expect(forced.forced).toBe(true);
-  expect(forced.held).toBe(false);
-  step(forced, 1.5);
-  expect(forced.forced).toBe(false);
-  act(forced, 'hold');
-  expect(forced.held).toBe(true);
 });
 
 test('触顶强喷不可截断，结束后夹紧和释放恢复有效', () => {
-  const game = createGame();
+  const game = charge(13);
+  expect(game).toMatchObject({ forced: true, held: false, pressure: 0, accidents: 1, peak: 100 });
+  step(game, 0.2);
+  const locked = structuredClone(game);
+  for (const action of ['hold', 'push', 'release', 'cancel'] as const) act(game, action);
+  expect(game).toEqual(locked);
+  step(game, 1.3);
+  expect(game).toMatchObject({ forced: false, held: false, emissionPressure: 0, emissionPortion: null });
+  expect(game.longest).toBeCloseTo(90);
+  expect(game.fullness).toBeGreaterThan(0);
   act(game, 'hold');
-  for (let i = 0; i < 13; i++) act(game, 'push');
-  expect(game.forced).toBe(true);
-  const length = game.portions[0].length;
-  act(game, 'hold');
-  act(game, 'cancel');
-  expect(game.forced).toBe(true);
-  step(game, 1.5);
-  expect(game.forced).toBe(false);
-  act(game, 'hold');
+  expect(game.held).toBe(true);
   act(game, 'push');
   act(game, 'release');
   expect(game.emissionRemaining).toBeGreaterThan(0);
-  expect(game.portions.some(portion => portion.length >= length)).toBe(true);
+  expect(game.emissionPortion?.forced).toBe(false);
 });
 
-test('终局冻结时间和进度，非终局后续操作不改变结算状态', () => {
-  const game = createGame();
-  step(game, 30);
-  expect(game.phase).toBe('lost');
-  const elapsed = game.elapsed;
-  const distance = game.distance;
-  act(game, 'hold');
-  act(game, 'push');
+test('正常排出中再用力是独立小份，不消耗当前长条', () => {
+  const game = charge(9);
   act(game, 'release');
-  step(game, 10);
-  expect(game).toMatchObject({ phase: 'lost', elapsed, distance, pressure: 0 });
+  step(game, 0.2);
+  const active = game.emissionPortion;
+  act(game, 'push');
+  expect(game.emissionPortion).toBe(active);
+  expect(game.portions).toHaveLength(2);
+  expect(game.portions[1].length).toBeGreaterThan(0);
+  step(game, 1);
+  expect(game.longest).toBeCloseTo(57.6);
+  expect(game.sounds).not.toContain('rumble');
 });

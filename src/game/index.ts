@@ -90,6 +90,7 @@ function updatePressure(game: Game, dt: number): void {
       game.emissionRemaining = 0;
       game.forced = false;
       game.held = false;
+      finishEmission(game);
     }
     return;
   }
@@ -163,11 +164,17 @@ function updatePortions(game: Game, dt: number): void {
     if (portion.top > 1 && portion.contact !== 'hit') game.portions.splice(game.portions.indexOf(portion), 1);
   }
   recordSize(game, portion);
-  if (portion.length >= portion.targetLength) {
-    game.emissionPressure = 0;
-    game.emissionPortion = null;
-    game.emissionRemaining = 0;
+  if (portion.length >= portion.targetLength - 1e-9) {
+    portion.length = portion.targetLength;
+    portion.bottom = portion.top + portion.length;
+    finishEmission(game);
   }
+}
+
+function finishEmission(game: Game): void {
+  game.emissionPressure = 0;
+  game.emissionPortion = null;
+  game.emissionRemaining = 0;
 }
 
 function emit(game: Game, forced: boolean): void {
