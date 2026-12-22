@@ -1,5 +1,5 @@
 import { PARAMETERS, type Game, type Portion } from '../game';
-import { ink, line, oval, paint, paper, type Pen } from './ink';
+import { both, ink, line, oval, paint, paper, type Pen } from './ink';
 
 const outletY = 190;
 const attachedY = outletY - 3;
@@ -55,12 +55,30 @@ function shell(c: Pen, portion: Portion, pitch: number, sway: number): void {
   c.restore();
 }
 
+function wink(c: Pen, forced: boolean): void {
+  paint(c, 'M-9-11H9C21-9 18 10 5 11H-5C-18 10-21-9-9-11Z', violet, 3);
+  paint(c, 'M-9-10H9Q18-8 14 2Q8 7-10 6Q-16 5-15-3Q-14-9-9-10Z', forced ? pink : lime);
+  line(c, 'M-13-3Q-13-6-10-7', 2.2, paper);
+  paint(c, 'M-8-12H8L11-4Q13 9 0 9Q-13 9-11-4Z', ink);
+  oval(c, -4, -2, 2, 3.1, paper);
+  line(c, 'M6-5L2-2L6-1', 2, pink);
+  line(c, 'M-3 3Q0 7 4 2', 2, lime);
+}
+
+function burstFins(c: Pen, sway: number): void {
+  both(c, side => {
+    c.translate(2 * side * sway, 0);
+    paint(c, 'M12-5L26-13L23-4L30-5L14 9Z', pink, 2.6);
+    paint(c, 'M16-1L22-7L20 0L24-1L16 5Z', paper);
+  });
+}
+
 function signal(c: Pen, dash: boolean, forced: boolean): void {
   if (!dash) {
     oval(c, 0, 0, 3.8, 3.8, forced ? pink : lime);
     oval(c, -1.2, -1.4, 1.3, 1, paper);
   } else if (forced) {
-    paint(c, 'M0-10H5L1-2H5L-4 10L-1 2H-5Z', lime);
+    paint(c, 'M0-10H4L1-2H4L-4 10L-1 2H-4Z', lime);
   } else {
     line(c, 'M1-5L-1 5', 6, lime);
     line(c, 'M0-5L-0.5-2', 1.8, paper);
@@ -72,21 +90,31 @@ function candyWire(c: Pen, portion: Portion, height: number, phase: number): voi
   clip.rect(-40, 0, 80, height);
   c.clip(clip);
   const spacing = Math.min(1, 0.6 + portion.width / 75);
-  const core = Math.max(4, Math.min(8, portion.width * 0.29));
+  const core = Math.max(4.5, Math.min(8, portion.width * 0.29));
+
+  let edge = height;
+  if (portion.width >= 25) {
+    c.save();
+    c.translate(0, edge - 11);
+    c.scale(portion.width / 30, 1);
+    wink(c, portion.forced);
+    c.restore();
+    edge -= 22;
+  }
 
   // 自下而上重复「点划点」（R，收到），新的一节从出口长出。
-  let edge = height;
   for (let i = 0; edge > 0; i++) {
     const dash = i % 3 === 1;
     const pitch = (dash ? 26 : 16) * spacing;
     const sway = Math.sin(phase - i * 1.8) * (portion.forced ? 0.34 : 0.16);
     c.save();
     c.translate(0, edge - pitch / 2);
+    if (portion.forced && dash) burstFins(c, sway);
     shell(c, portion, pitch, sway);
     // 墨芯不跟糖壳摆动，相邻节上下各压 1 像素，亮纹仅占中间约一半。
     c.fillStyle = ink;
     c.fillRect(-core, -pitch / 2 - 1, 2 * core, pitch + 2);
-    c.scale(core / 8, spacing);
+    c.scale(Math.min(1, (core - 3) / 4), spacing);
     signal(c, dash, portion.forced);
     c.restore();
     edge -= pitch;
