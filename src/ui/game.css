@@ -89,7 +89,7 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
 
 #mute[aria-pressed="true"] { color: var(--gold); }
 #mute:focus-visible { outline-offset: -9px; }
-#mute:active { scale: .88; }
+#mute:active { color: var(--mint); }
 
 .deck {
   position: absolute;
@@ -146,10 +146,10 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
 .key small { display: block; font-size: 3.6cqw; margin-top: 1cqw; -webkit-text-stroke: 0; }
 #push svg { fill: currentColor; }
 #hold { --face: var(--mint); --edge: #369d93; }
+#hold[aria-pressed="true"] { --face: #7440ee; --edge: #4927ac; color: var(--paper); }
 .key[aria-pressed="true"], .key[data-down], #retry:active {
-  --depth: .35cqw;
-  transform: translateY(1.3cqw);
-  filter: brightness(.9);
+  box-shadow: inset 0 0 0 1cqw var(--paper), inset 0 -1.8cqw var(--edge),
+              0 var(--depth) var(--edge), 0 calc(var(--depth) + .9cqw) #14111e;
 }
 
 #status {
