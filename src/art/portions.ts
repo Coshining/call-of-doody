@@ -1,7 +1,8 @@
-import type { Game, Portion } from '../game';
+import { PARAMETERS, type Game, type Portion } from '../game';
 import { line, oval, paint, type Pen } from './ink';
 
 const outletY = 190;
+const attachedY = outletY - 3;
 const startY = 324;
 
 /** 距离、产物上下沿和引导线共用一条轴，嘴的局部原点就是上唇。 */
@@ -21,10 +22,18 @@ export function lane(c: Pen, mouthY: number, time: number): void {
   c.restore();
 }
 
-function segment(c: Pen, portion: Portion, wobble: number): void {
-  const top = fieldY(portion.top);
-  const height = fieldY(portion.bottom) - top;
+function tailY(portion: Portion, elapsed: number): number {
+  const { tail } = portion;
+  if (tail === 'pellet') return fieldY(portion.top);
+  if (tail === 'attached') return attachedY;
+  // 从脱离时的轮廓继续下落，不跳回已经下移的模拟尾端。
+  return attachedY + (elapsed - tail.detachedAt) * portion.speed * (startY - outletY);
+}
+
+function segment(c: Pen, portion: Portion, top: number, bottom: number, time: number): void {
+  const height = bottom - top;
   if (height <= 0) return;
+  const wobble = Math.sin(time * 13 + portion.top * 6) * (portion.forced ? 5 : 2);
   const half = portion.width / 2;
   const cap = Math.min(half, height / 2);
   const shape = new Path2D();
@@ -52,11 +61,19 @@ export function portions(c: Pen, g: Game, time: number, mouthY: number): void {
   if (!g.portions.length || mouthY <= outletY) return;
   c.save();
   const lane = new Path2D();
-  lane.rect(0, outletY, 342, mouthY - outletY);
+  lane.rect(0, attachedY, 342, mouthY - attachedY);
   c.clip(lane);
   for (const portion of g.portions) {
-    const wobble = Math.sin(time * 13 + portion.top * 6) * (portion.forced ? 5 : 2);
-    segment(c, portion, wobble);
+    if (portion.length <= 0) continue;
+    let top = tailY(portion, g.elapsed);
+    let bottom = fieldY(portion.bottom);
+    if (portion.tail !== 'pellet' && portion.contact === 'hit') {
+      bottom = mouthY;
+      if (g.mouth === 'swallow') {
+        top = mouthY - (mouthY - top) * g.mouthRemaining / PARAMETERS.swallowDuration;
+      }
+    }
+    segment(c, portion, top, bottom, time);
   }
   c.restore();
 }
