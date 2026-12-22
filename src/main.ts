@@ -1,6 +1,8 @@
-import { draw } from './art';
-import { act, createGame, step, type Game, type Sound } from './game';
+import { draw, impact, resetImpact } from './art';
+import { act, createGame, step, type Action } from './game';
+import { playAudio, stopAudio, unlockAudio } from './ui/audio';
 import { bindControls } from './ui/controls';
+import { pulse, stopHaptics } from './ui/haptics';
 import { Volume2, VolumeX, createElement } from 'lucide';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
@@ -19,7 +21,6 @@ const resultTitle = document.querySelector<HTMLElement>('#outcome')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
 
 let game = createGame();
-let audio: AudioContext | undefined;
 let muted = false;
 let previousTime: number | undefined;
 let accumulator = 0;
@@ -60,65 +61,38 @@ function icon(): void {
   mute.setAttribute('aria-pressed', String(muted));
 }
 
-async function resumeAudio(): Promise<void> {
-  if (muted || document.hidden || !window.AudioContext) return;
-  try {
-    if (!audio || audio.state === 'closed') audio = new AudioContext();
-    if (audio.state !== 'running') await audio.resume();
-    playPending();
-  } catch {
-    // 部分宿主只允许特定手势解锁。下次操作再试，不阻塞本次输入。
-  }
-}
-
-const tones: Record<Sound, readonly [number, number, OscillatorType]> = {
-  push: [155, 0.07, 'triangle'], rumble: [78, 0.18, 'sine'],
-  release: [240, 0.12, 'sawtooth'], swallow: [420, 0.09, 'sine'],
-  burst: [62, 0.2, 'square'],
-};
-
-function play(context: AudioContext, sound: Sound): void {
-  const now = context.currentTime;
-  const master = context.createGain();
-  master.gain.setValueAtTime(0.0001, now);
-  master.gain.exponentialRampToValueAtTime(0.12, now + 0.012);
-  master.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-  master.connect(context.destination);
-
-  const [frequency, duration, type] = tones[sound];
-  const oscillator = context.createOscillator();
-  oscillator.type = type;
-  oscillator.frequency.setValueAtTime(frequency, now);
-  if (sound === 'release' || sound === 'burst') {
-    oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.45, now + duration);
-  }
-  oscillator.connect(master);
-  oscillator.start(now);
-  oscillator.stop(now + duration);
-  oscillator.addEventListener('ended', () => {
-    oscillator.disconnect();
-    master.disconnect();
-  }, { once: true });
+function stopFeedback(): void {
+  game.sounds.length = 0;
+  stopHaptics();
+  stopAudio();
 }
 
 function playPending(): void {
   if (!game.sounds.length) return;
-  if (muted) {
-    game.sounds.splice(0);
-    return;
-  }
-  if (audio?.state !== 'running') return;
   const pending = game.sounds.splice(0);
-  try {
-    for (const sound of pending) play(audio, sound);
-  } catch {
-    // 音频设备中断时丢弃本帧音效，主循环仍需继续。
+  if (muted || document.hidden || game.phase !== 'playing') return;
+  for (const sound of pending) {
+    // 触顶的最后一推只震强喷，停点后自主触顶也走同一条路径。
+    if (sound === 'release' || sound === 'burst' || (sound === 'push' && !game.forced)) pulse(sound);
+    void playAudio(sound, game);
   }
 }
 
-const controls = bindControls(push, hold, action => {
+function handleAction(action: Action): void {
+  if (game.phase !== 'playing' || game.forced) return;
+  const held = game.held;
   act(game, action);
-});
+  if (action !== 'push' && held === game.held) return;
+  impact(action, game);
+  if (action === 'cancel') stopFeedback();
+  else if (action === 'hold' && !muted && !document.hidden) {
+    pulse('hold');
+    void playAudio('hold', game);
+  }
+  playPending();
+}
+
+const controls = bindControls(push, hold, handleAction);
 
 function text(selector: string, value: string): void {
   document.querySelector<HTMLElement>(selector)!.textContent = value;
@@ -151,10 +125,14 @@ function render(now: number): void {
       step(game, fixedStep);
       accumulator -= fixedStep;
     }
-    if (game.phase !== 'playing') terminalElapsed = 0;
+    if (game.phase !== 'playing') {
+      terminalElapsed = 0;
+      stopFeedback();
+      resetImpact();
+    }
   }
   if (game.phase !== 'playing' && !document.hidden) terminalElapsed += delta;
-  if (wasForced && !game.forced && game.held) act(game, 'cancel');
+  if (wasForced && !game.forced && game.held) handleAction('cancel');
   wasForced = game.forced;
   playPending();
   paint();
@@ -186,11 +164,14 @@ function render(now: number): void {
 
 mute.addEventListener('click', () => {
   muted = !muted;
-  if (!muted) void resumeAudio();
+  if (muted) stopFeedback();
+  else void unlockAudio();
   icon();
 });
 
 retry.addEventListener('click', () => {
+  stopFeedback();
+  resetImpact();
   game = createGame();
   wasForced = false;
   terminalElapsed = 0;
@@ -206,6 +187,8 @@ retry.addEventListener('click', () => {
 
 function clearInputs(): void {
   controls.cancel();
+  stopFeedback();
+  resetImpact();
   hold.setAttribute('aria-pressed', 'false');
   previousTime = undefined;
   accumulator = 0;
@@ -213,13 +196,11 @@ function clearInputs(): void {
 
 window.addEventListener('blur', clearInputs);
 window.addEventListener('pagehide', clearInputs);
-document.addEventListener('visibilitychange', () => {
-  clearInputs();
-  if (document.hidden && audio?.state === 'running') void audio.suspend().catch(() => undefined);
-});
-window.addEventListener('keydown', resumeAudio, true);
-window.addEventListener('pointerdown', resumeAudio, true);
-window.addEventListener('pointerup', resumeAudio, true);
+document.addEventListener('visibilitychange', clearInputs);
+window.addEventListener('pointercancel', stopHaptics, true);
+window.addEventListener('pointerup', event => {
+  if (!muted && game.phase === 'playing' && (event.target === push || event.target === hold)) void unlockAudio();
+}, true);
 
 icon();
 watchDensity();
