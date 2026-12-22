@@ -95,23 +95,13 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   c.lineCap = 'round';
   city(c);
 
-  const mouthY = fieldY(Math.max(0, Math.min(1, g.distance)));
+  const mouthY = Math.max(205, fieldY(Math.max(0, Math.min(1, g.distance))));
   c.save();
   c.clip(contour('M0 120H342V420H0Z'));
   outlet(c, g, t);
-  if (mouthY < 205) {
-    const offset = 205 - mouthY;
-    c.save();
-    if (g.phase === 'playing') lane(c, mouthY, t);
-    c.translate(0, offset);
-    monster(c, g, t, 205, endSeconds);
-    if (g.phase === 'playing') portions(c, g, t, 205);
-    c.restore();
-  } else {
-    if (g.phase === 'playing') lane(c, mouthY, t);
-    monster(c, g, t, mouthY, endSeconds);
-    if (g.phase === 'playing') portions(c, g, t, mouthY);
-  }
+  if (g.phase === 'playing') lane(c, mouthY, t);
+  monster(c, g, t, mouthY, endSeconds);
+  if (g.phase === 'playing') portions(c, g, t, mouthY);
   c.restore();
   radio(c, g, t);
   tactical(c, g);
