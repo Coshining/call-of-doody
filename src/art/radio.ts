@@ -101,8 +101,8 @@ function gauge(c: Pen, g: Game, t: number, alarm: boolean): void {
     c.translate(250, 49 - Math.sin(t * 12) * 2);
     line(c, 'M-5 5L0 0L5 5M-5-2L0-7L5-2', 3, color);
     c.restore();
-  } else if (g.held) label(c, '已夹紧', 295, 50, 14, mint);
-  else if (g.forced) label(c, '锁定中', 295, 50, 14, color);
+  } else if (g.held) label(c, '已夹紧', 271, 50, 14, mint);
+  else if (g.forced) label(c, '锁定中', 271, 50, 14, color);
   else line(c, 'M251 50H268L272 44L277 55L282 40L287 50H326', 2, '#685f70');
 
   c.fillStyle = alarm ? color : paper;

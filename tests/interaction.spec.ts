@@ -103,8 +103,9 @@ async function checkMuteClearance(game: Page, state: string) {
     const left = Math.floor((box.left - bounds.left - edge - 4) * scale);
     const bottom = Math.ceil((box.bottom - bounds.top + edge + 4) * scale);
     const { data } = canvas.getContext('2d')!.getImageData(left, 0, canvas.width - left, bottom);
-    const pixels = new Uint32Array(data.buffer);
-    return { size: Math.min(box.width, box.height), clear: pixels.every(pixel => pixel === pixels[0]) };
+    // 同色矩形在亚像素边缘叠绘时，单个通道可能有 1 级舍入差异。
+    const clear = data.every((value, i) => Math.abs(value - data[i % 4]) <= 1);
+    return { size: Math.min(box.width, box.height), clear };
   });
   expect(size).toBeGreaterThanOrEqual(42);
   expect.soft(clear, `${state}：静音焦点框与状态文字应有 4px 空隙`).toBe(true);

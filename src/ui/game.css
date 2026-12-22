@@ -88,6 +88,7 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
 }
 
 #mute[aria-pressed="true"] { color: var(--gold); }
+#mute:focus-visible { outline-offset: -9px; }
 #mute:active { scale: .88; }
 
 .deck {
