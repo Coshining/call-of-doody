@@ -1,7 +1,11 @@
 import { PARAMETERS, type Action, type Game } from '../game';
-import type { Pen } from './ink';
+import { both, dots, gold, ink, line, mint, oval, paint, paper, red, type Pen } from './ink';
 
 const motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const violet = '#7440ee';
+const pink = '#ff4986';
+const amber = '#ff9a21';
+const lime = '#c1ff45';
 
 type Strike = {
   kind: Exclude<Action, 'cancel'> | 'burst';
@@ -55,4 +59,69 @@ export function recoil(c: Pen, g: Game): void {
   c.translate(171 + dx, 270 + dy);
   c.scale(zoom, zoom);
   c.translate(-171, -270);
+}
+
+// 两翼的网点与刀锋线都留在角色身后，最深的线尖离弹道仍有 52 像素。
+const fringe = `M180 123H93L138 161L112 172L153 201L128 209L163 238L138 259
+  L158 263L98 326L145 303L121 359L154 337L115 422H180Z`;
+
+function streaks(c: Pen, color: string, strength: number): void {
+  c.save();
+  c.globalAlpha *= strength;
+  paint(c, `M180 128L82 183L180 153ZM180 166L109 187L180 176ZM180 194L70 202L180 210Z
+    M180 232L98 222L180 239ZM180 293L52 235L180 271ZM180 309L112 274L180 329Z
+    M180 365L70 268L154 362ZM180 395L135 353L180 405ZM137 420L83 326L153 420Z`, ink);
+  paint(c, `M180 153L101 185L180 167ZM180 186L57 198L180 195ZM180 239L62 214L180 258Z
+    M180 266L142 249L180 274ZM180 309L77 247L180 295ZM180 397L95 303L180 366Z`, color);
+  paint(c, 'M178 177L131 185L178 181ZM180 217L83 208L180 225ZM180 357L92 277L180 339Z', paper);
+  c.restore();
+}
+
+function chargeColor(g: Game): string {
+  if (g.forced || g.pressure >= PARAMETERS.maxPressure * 0.9) return red;
+  if (g.pressure >= PARAMETERS.clampThreshold) return amber;
+  return violet;
+}
+
+/** 右侧半钳，镜像后两枚带齿钳口从屏外方向合拢。 */
+function jaw(c: Pen, g: Game, age: number, color: string): void {
+  const ratio = g.pressure / PARAMETERS.maxPressure;
+  const open = reducedMotion() ? 0 : Math.max(0, 1 - age / 0.105) ** 2;
+  const accent = color === violet ? mint : gold;
+  c.save();
+  c.translate(103 + open * 42, 159);
+  paint(c, 'M20-10H75V10H20Z', color, 4);
+  for (let i = 0; i < 5; i++) {
+    c.save();
+    c.translate(34 + i * 7, 0);
+    paint(c, 'M0 6L4-6H9L5 6Z', ratio >= (i + 1) * 0.18 ? lime : ink);
+    c.restore();
+  }
+  paint(c, 'M0-21H15L32-10V10L15 21H0V10L9 5V-5L0-10Z', color, 4.5);
+  paint(c, 'M0-21H7V-10H0ZM0 10H7V21H0Z', accent, 2.5);
+  line(c, 'M12-16L23-10M12 16L23 10', 2.5, accent);
+  oval(c, 20, 0, 5, 5, paper, 2.5);
+  line(c, 'M18 2L22-2', 2);
+  c.restore();
+}
+
+export function battlefieldInk(c: Pen, g: Game): void {
+  if (g.phase !== 'playing' || (!strike && !g.held && !g.forced)) return;
+  const age = strike ? g.elapsed - strike.start : Infinity;
+  const strength = Math.max(0, 1 - age / (g.forced ? 0.52 : 0.26));
+  if (!strength && !g.held && !g.forced) return;
+  const color = chargeColor(g);
+  const hit = strike?.kind === 'hold' ? color : g.forced ? pink : amber;
+  c.save();
+  c.translate(171, 0);
+  both(c, () => {
+    c.save();
+    c.globalAlpha = g.held || g.forced ? 0.68 : strength * 0.76;
+    paint(c, fringe, g.held || g.forced ? color : hit);
+    dots(c, fringe, '#201c2b80');
+    c.restore();
+    if (strength || g.forced) streaks(c, hit, Math.max(strength, g.forced ? 0.4 : 0));
+    if (g.held) jaw(c, g, g.elapsed - gripStart, color);
+  });
+  c.restore();
 }

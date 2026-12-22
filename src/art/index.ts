@@ -1,6 +1,6 @@
 import { PARAMETERS, type Game } from '../game';
 import { city } from './city';
-import { recoil, reducedMotion } from './impact';
+import { battlefieldInk, recoil, reducedMotion } from './impact';
 import { contour, hazard, line, oval, paint, type Pen } from './ink';
 import { monster } from './monster';
 import { fieldY, lane, portions } from './portions';
@@ -82,6 +82,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   c.clip(contour('M0 120H342V420H0Z'));
   recoil(c, g);
   city(c);
+  battlefieldInk(c, g);
   outlet(c, g);
   if (g.phase === 'playing') lane(c, mouthY, t);
   monster(c, g, t, mouthY, endSeconds);
