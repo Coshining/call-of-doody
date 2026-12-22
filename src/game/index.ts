@@ -135,7 +135,10 @@ function movePortion(game: Game, portion: Portion, dt: number): Portion['contact
   if (portion.contact === 'falling' && portion.length > 0 && crossesMouth) {
     portion.contact = game.mouth === 'open' ? 'hit' : 'miss';
     if (portion.contact === 'hit') feed(game, portion.length, portion.width);
-    else setFeedback(game, 'miss');
+    else {
+      detachTail(portion, game.elapsed);
+      setFeedback(game, 'miss');
+    }
   }
   return portion.contact;
 }
@@ -177,10 +180,17 @@ function finishEmission(game: Game): void {
   game.emissionRemaining = 0;
 }
 
+function detachTail(portion: Portion, elapsed: number): void {
+  if (portion.tail === 'attached') portion.tail = { detachedAt: elapsed };
+}
+
 function emit(game: Game, forced: boolean): void {
   if (game.pressure <= 0 || game.emissionPortion) return;
+  // 自然排完后仍可连着嘴咀嚼，直到下一根长条接替出口。
+  for (const previous of game.portions) detachTail(previous, game.elapsed);
   const pressure = game.pressure;
   const portion = makePortion(pressure, forced);
+  portion.tail = 'attached';
   game.portions.push(portion);
   game.emissionPortion = portion;
   game.emissionPressure = pressure;
@@ -201,13 +211,14 @@ function makePortion(pressure: number, forced: boolean): Portion {
   return {
     top: 0, bottom: 0, width, forced, travelled: 0, length: 0,
     speed: forced ? PARAMETERS.forceSpeed : pressure >= PARAMETERS.clampThreshold ? PARAMETERS.highPressureSpeed : PARAMETERS.portionSpeed,
-    contact: 'falling', targetLength: ratio * (forced ? 0.9 : 0.8),
+    contact: 'falling', tail: 'pellet', targetLength: ratio * (forced ? 0.9 : 0.8),
   };
 }
 
 function cutEmission(game: Game): void {
   const portion = game.emissionPortion;
   if (!portion) return;
+  detachTail(portion, game.elapsed);
   const remaining = Math.max(0, portion.targetLength - portion.length);
   const unspent = portion.targetLength > 0 ? game.emissionPressure * remaining / portion.targetLength : 0;
   game.pressure = Math.min(PARAMETERS.maxPressure, game.pressure + unspent);

@@ -17,6 +17,8 @@ export interface Portion {
   targetLength: number;
   speed: number;
   contact: 'falling' | 'hit' | 'miss';
+  /** 仅用于绘制。长条脱离时记录模拟秒数，接住后也能继续向嘴里滑落。 */
+  tail: 'pellet' | 'attached' | { detachedAt: number };
 }
 
 export interface Game {
