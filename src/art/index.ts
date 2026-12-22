@@ -66,9 +66,12 @@ function tactical(c: Pen, g: Game): void {
   let rightColor = '#77efd0';
   if (g.forced) { right = '强制喷射'; rightColor = '#ff6655'; }
   else if (g.feedback === 'cut') { right = '产物已夹断'; rightColor = '#ffd450'; }
-  else if (g.emissionRemaining > 0) { right = '正在排出'; rightColor = '#ffd450'; }
   else if (g.pressure >= PARAMETERS.maxPressure * 0.9) { right = '高压预警'; rightColor = '#ff6655'; }
   else if (g.held) { right = g.pressure >= PARAMETERS.clampThreshold ? '夹紧 · 自动增压' : '出口夹紧'; rightColor = '#ffd450'; }
+  else if (g.emissionRemaining > 0 || g.portions.some(p => p.tail === 'pellet' && p.contact === 'falling')) {
+    right = '摩屎电码 · 发报中';
+    rightColor = '#c1ff45';
+  }
   if (g.phase !== 'playing') right = g.phase === 'won' ? '目标已解除' : '本局结束';
 
   c.textAlign = 'left';
