@@ -26,6 +26,33 @@ async function feed(game: Page): Promise<void> {
   await expect(canvas).toHaveAccessibleName('肠压 0%');
 }
 
+for (const { action, extraMs, peak, accidents } of [
+  { action: '临界前主动释放', extraMs: 0, peak: '99%', accidents: '0 次' },
+  { action: '继续夹紧至触顶', extraMs: 32, peak: '100%', accidents: '1 次' },
+]) {
+  test(`${action}，战报最高肠压为 ${peak}、失控 ${accidents}`, async ({ game }) => {
+    test.setTimeout(90_000);
+    const canvas = game.locator('#game-canvas');
+    await game.clock.runFor(32);
+    await game.keyboard.down('d');
+    for (let tap = 0; tap < 12; tap++) await game.keyboard.press('a');
+    // 从 96% 自动增压 320 毫秒至约 99.7%，再夹紧 32 毫秒才会触顶。
+    await game.clock.runFor(320);
+    await expect(canvas).toHaveAccessibleName('肠压 99%');
+    await expect(game.locator('#hold')).toHaveAttribute('aria-pressed', 'true');
+    if (extraMs) await game.clock.runFor(extraMs);
+    await game.keyboard.up('d');
+    await game.clock.runFor(32);
+    await expect(canvas).toHaveAccessibleName('肠压 0%');
+
+    await game.clock.runFor(28_000);
+    const report = game.locator('#report');
+    await expect(report).toBeVisible();
+    await expect(report.locator('#accidents')).toHaveText(accidents);
+    await expect(report.locator('#peak')).toHaveText(peak);
+  });
+}
+
 test('连续蓄压投喂获胜，战报冻结，重开后可再次投喂', async ({ game }) => {
   test.setTimeout(90_000);
   const gauge = game.getByRole('progressbar', { name: /饱腹/ });
