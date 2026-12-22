@@ -1,5 +1,5 @@
 import { PARAMETERS, type Game, type Portion } from '../game';
-import { line, oval, paint, paper, type Pen } from './ink';
+import { ink, line, oval, paint, paper, type Pen } from './ink';
 
 const outletY = 190;
 const attachedY = outletY - 3;
@@ -44,36 +44,63 @@ function candyDot(c: Pen, width: number, height: number, phase: number): void {
   oval(c, 3, 2, 1.2, 0.8, pink);
 }
 
+function shell(c: Pen, portion: Portion, pitch: number, sway: number): void {
+  c.save();
+  const scale = portion.width / 30;
+  c.transform(scale, 0, sway * scale, pitch / 18, 0, 0);
+  paint(c, 'M-7-9C-19-8-17 7-8 9H7C18 7 18-8 8-9Z', violet, 2.8);
+  paint(c, 'M-7-8C-17-7-16 5-9 6L-6 1L7-4Q14-5 13 2Q17-7 7-8Z', portion.forced ? pink : lime);
+  line(c, 'M-12-2Q-12-4-10-5', 2.3, paper);
+  oval(c, 11, 3, 1.6, 1.2, portion.forced ? lime : pink);
+  c.restore();
+}
+
+function signal(c: Pen, dash: boolean, forced: boolean): void {
+  if (!dash) {
+    oval(c, 0, 0, 3.8, 3.8, forced ? pink : lime);
+    oval(c, -1.2, -1.4, 1.3, 1, paper);
+  } else if (forced) {
+    paint(c, 'M0-10H5L1-2H5L-4 10L-1 2H-5Z', lime);
+  } else {
+    line(c, 'M1-5L-1 5', 6, lime);
+    line(c, 'M0-5L-0.5-2', 1.8, paper);
+  }
+}
+
+function candyWire(c: Pen, portion: Portion, height: number, phase: number): void {
+  const clip = new Path2D();
+  clip.rect(-40, 0, 80, height);
+  c.clip(clip);
+  const spacing = Math.min(1, 0.6 + portion.width / 75);
+  const core = Math.max(4, Math.min(8, portion.width * 0.29));
+
+  // 自下而上重复「点划点」（R，收到），新的一节从出口长出。
+  let edge = height;
+  for (let i = 0; edge > 0; i++) {
+    const dash = i % 3 === 1;
+    const pitch = (dash ? 26 : 16) * spacing;
+    const sway = Math.sin(phase - i * 1.8) * (portion.forced ? 0.34 : 0.16);
+    c.save();
+    c.translate(0, edge - pitch / 2);
+    shell(c, portion, pitch, sway);
+    // 墨芯不跟糖壳摆动，相邻节上下各压 1 像素，亮纹仅占中间约一半。
+    c.fillStyle = ink;
+    c.fillRect(-core, -pitch / 2 - 1, 2 * core, pitch + 2);
+    c.scale(core / 8, spacing);
+    signal(c, dash, portion.forced);
+    c.restore();
+    edge -= pitch;
+  }
+}
+
 function segment(c: Pen, portion: Portion, top: number, bottom: number, time: number): void {
   const height = bottom - top;
   if (height <= 0) return;
   const phase = time * 13 + portion.top * 6;
   c.save();
   c.translate(171, top);
-  if (portion.tail === 'pellet') {
-    candyDot(c, portion.width, height, phase);
-    c.restore();
-    return;
-  }
-  const wobble = Math.sin(phase) * (portion.forced ? 5 : 2);
-  const half = portion.width / 2;
-  const cap = Math.min(half, height / 2);
-  const shape = new Path2D();
-  shape.moveTo(0, 0);
-  shape.quadraticCurveTo(-half, 0, -half, cap);
-  shape.quadraticCurveTo(-half + wobble, height / 2, -half, height - cap);
-  shape.quadraticCurveTo(-half, height, 0, height);
-  shape.quadraticCurveTo(half, height, half, height - cap);
-  shape.quadraticCurveTo(half + wobble, height / 2, half, cap);
-  shape.quadraticCurveTo(half, 0, 0, 0);
-  shape.closePath();
-
-  paint(c, shape, portion.forced ? '#e15e40' : '#954039', Math.min(3.2, height));
-  c.clip(shape);
-  c.scale(half / 10, height / 40);
-  paint(c, 'M-8 9Q-6 0 4 4Q9 11 6 22Q9 37-3 36Q-9 33-7 22Z', '#d67a4c');
-  paint(c, 'M-9 15Q-3 20 4 15Q0 24-9 15M-3 27Q4 30 9 23Q5 34-3 27', '#883637');
-  oval(c, -3, 10, 2.4, 3.4, '#ffcb83');
+  if (portion.tail === 'pellet') candyDot(c, portion.width, height, phase);
+  else candyWire(c, portion, height, phase);
   c.restore();
 }
 
