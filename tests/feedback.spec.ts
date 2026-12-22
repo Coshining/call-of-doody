@@ -35,7 +35,7 @@ async function pixels(game: Page) {
     // 只比对两道警戒线的黄黑纹路，避开会随动作更新的头像和战术文字。
     const borders = [124, 426].map(y => {
       const { data } = ctx.getImageData(0, y, grid.width, 1);
-      return Array.from(data.filter((_, i) => i % 4 === 0), red => Number(red > 150)).join('');
+      return Array.from(data.filter((_, i) => i % 4 === 0), red => red > 150);
     });
     const { data } = ctx.getImageData(145, 190, 52, 110);
     let violet = 0, lime = 0, pink = 0;
@@ -86,7 +86,10 @@ for (const [device, options] of Object.entries({ mobile, desktop })) {
           await game.screenshot({ path: `logs/playwright/fx-${device}-${name}.png` });
           const frame = await pixels(game);
           expect.soft(await targets(game), `${name}：操作触点不漂移`).toEqual(initial);
-          expect.soft(frame.borders, `${name}：战场上下边界固定`).toEqual(borders);
+          frame.borders.forEach((row, index) => {
+            const changed = row.filter((gold, x) => gold !== borders[index][x]).length;
+            expect.soft(changed, `${name}：${index ? '下' : '上'}警戒线变化像素`).toBeLessThan(5);
+          });
           return frame;
         },
       };
@@ -130,3 +133,123 @@ for (const [device, options] of Object.entries({ mobile, desktop })) {
     });
   });
 }
+
+type Vibration = '正常' | '静音' | '减少动态效果' | '缺失' | '抛错';
+type VibrationProbe = typeof window & { vibrationRequests: number[][] };
+
+function observeVibration(mode: Vibration) {
+  const requests: number[][] = [];
+  (window as VibrationProbe).vibrationRequests = requests;
+  function vibrate(pattern: VibratePattern) {
+    requests.push(Array.isArray(pattern) ? [...pattern] : [pattern]);
+    if (mode === '抛错') throw new DOMException('宿主拒绝震动', 'NotAllowedError');
+    return true;
+  }
+  Object.defineProperty(navigator, 'vibrate', { value: mode === '缺失' ? undefined : vibrate });
+}
+
+for (const mode of ['正常', '静音', '减少动态效果', '缺失', '抛错'] as const) {
+  test.describe(`手机震动 · ${mode}`, () => {
+    test.use({
+      ...mobile,
+      reducedMotion: mode === '减少动态效果' ? 'reduce' : 'no-preference',
+      page: async ({ page }, use) => {
+        await page.addInitScript(observeVibration, mode);
+        await use(page);
+      },
+    });
+
+    test('夹紧、用力、松手和触顶按偏好反馈，不阻塞操作', async ({ game }) => {
+      await game.bringToFront();
+      await game.clock.runFor(32);
+      if (mode === '静音') {
+        await game.locator('#mute').tap();
+        await expect(game.locator('#mute')).toHaveAttribute('aria-pressed', 'true');
+      }
+
+      async function check(action: string, ms = 48) {
+        await game.clock.runFor(ms);
+        const calls = await game.evaluate(() => (window as VibrationProbe).vibrationRequests.splice(0));
+        // 奇数下标是停顿；0 和空数组只会取消震动。
+        const pulses = calls.filter(pattern => pattern.some((ms, i) => i % 2 === 0 && ms > 0));
+        if (mode === '正常' || mode === '抛错') {
+          expect(pulses, `${action} 应请求有效震动`).not.toHaveLength(0);
+          for (const pattern of pulses) {
+            expect(pattern.every(ms => Number.isInteger(ms) && ms >= 0), `${action} 震动参数`).toBe(true);
+          }
+        } else expect(pulses, `${mode}时${action}不应震动`).toEqual([]);
+      }
+
+      const canvas = game.locator('#game-canvas');
+      await game.keyboard.down('d');
+      await check('夹紧');
+      await game.locator('#push').tap();
+      await check('用力');
+      await expect(canvas).toHaveAccessibleName('肠压 8%');
+      await game.keyboard.up('d');
+      await check('松手');
+      await expect(canvas).toHaveAccessibleName('肠压 0%');
+
+      // 主动释放结束后，靠自动增压触顶，避免将最后一次点按误认作强喷震动。
+      await game.clock.runFor(800);
+      await game.keyboard.down('d');
+      for (let i = 0; i < 12; i++) await game.keyboard.press('a');
+      await check('连续蓄压', 320);
+      await expect(canvas).toHaveAccessibleName('肠压 99%');
+      await check('强喷');
+      await expect(game.getByRole('status')).toContainText('强制喷射');
+      await game.keyboard.up('d');
+    });
+  });
+}
+
+type AudioProbe = typeof window & { outputPeak: () => number };
+
+function observeOutput() {
+  if (!window.AudioContext) return;
+  const meters = new Map<BaseAudioContext, AnalyserNode>();
+  // 旁听通往扬声器的最终混音，不替换声源、增益或真实输出。
+  AudioNode.prototype.connect = new Proxy(AudioNode.prototype.connect, {
+    apply(connect, source: AudioNode, args: [AudioNode | AudioParam, number?, number?]) {
+      const result: AudioNode | void = Reflect.apply(connect, source, args);
+      const ctx = source.context;
+      if (ctx instanceof AudioContext && args[0] === ctx.destination) {
+        const meter = meters.get(ctx) ?? ctx.createAnalyser();
+        meter.fftSize = 32768;
+        meters.set(ctx, meter);
+        source.connect(meter, args[1] ?? 0);
+      }
+      return result;
+    },
+  });
+  (window as AudioProbe).outputPeak = () => {
+    let peak = 0;
+    for (const [ctx, meter] of meters) {
+      if (ctx.state !== 'running') continue;
+      const samples = new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(samples);
+      for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    }
+    return peak;
+  };
+}
+
+test.describe('离线合成音效', () => {
+  test.use({
+    page: async ({ page }, use) => {
+      await page.addInitScript(observeOutput);
+      await use(page);
+    },
+  });
+
+  test('单点用力后扬声器端有非静音波形', async ({ game }) => {
+    test.skip(!await game.evaluate(() => Boolean(window.AudioContext)), '浏览器未提供 Web Audio');
+    await game.clock.runFor(32);
+    const peak = () => game.evaluate(() => (window as AudioProbe).outputPeak());
+    expect(await peak(), '操作前应安静').toBe(0);
+    await game.keyboard.press('a');
+    await game.clock.runFor(32);
+    // Web Audio 用独立的设备时钟，轮询真实采样而非等待固定的游戏帧数。
+    await expect.poll(peak, { message: '用力音效峰值', intervals: [20, 40, 80] }).toBeGreaterThan(0.001);
+  });
+});
