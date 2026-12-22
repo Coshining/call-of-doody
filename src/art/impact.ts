@@ -105,10 +105,41 @@ function jaw(c: Pen, g: Game, age: number, color: string): void {
   c.restore();
 }
 
+const blast = `M-37-22L-18-17L-14-33L-3-22L12-30L14-17L37-21L28-6L43 3
+  L27 9L33 25L11 19L6 32L-7 21L-26 30L-24 14L-42 11L-30-2Z`;
+
+function caption(c: Pen, kind: 'hold' | 'push' | 'burst', age: number): void {
+  const grip = kind === 'hold';
+  const burst = kind === 'burst';
+  const text = grip ? '咔!' : burst ? '轰!' : '咚!';
+  const life = age / (burst ? 0.48 : 0.31);
+  if (life < 0 || life >= 1) return;
+  const pop = reducedMotion() ? 0 : Math.max(0, 1 - life * 4);
+  const scale = (burst ? 1.17 : 1) - 0.22 * pop ** 2;
+  c.save();
+  c.globalAlpha *= Math.min(1, (1 - life) * 2.4);
+  c.translate(grip ? 292 : burst ? 61 : 50, 223);
+  c.rotate(grip ? 0.15 : -0.2);
+  c.scale(scale, scale);
+  paint(c, blast, grip ? violet : burst ? pink : amber, 4);
+  paint(c, 'M-29-15L-13-12L-11-22L-3-16L9-23L10-13L28-14L21-3L32 3L18 6L20 14L-19 14L-17 8L-32 8L-23-1Z', paper);
+  c.transform(1, 0, -0.14, 1, 0, 0);
+  c.font = '900 30px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.strokeStyle = ink;
+  c.lineWidth = 5;
+  c.strokeText(text, 0, 1, 46);
+  c.fillStyle = grip ? mint : burst ? paper : gold;
+  c.fillText(text, 0, 1, 46);
+  c.restore();
+}
+
 export function battlefieldInk(c: Pen, g: Game): void {
-  if (g.phase !== 'playing' || (!strike && !g.held && !g.forced)) return;
+  if (g.phase !== 'playing') return;
   const age = strike ? g.elapsed - strike.start : Infinity;
-  const strength = Math.max(0, 1 - age / (g.forced ? 0.52 : 0.26));
+  const gripAge = g.elapsed - gripStart;
+  const strength = Math.max(0, 1 - age / (g.forced ? 0.52 : 0.31));
   if (!strength && !g.held && !g.forced) return;
   const color = chargeColor(g);
   const hit = strike?.kind === 'hold' ? color : g.forced ? pink : amber;
@@ -121,7 +152,9 @@ export function battlefieldInk(c: Pen, g: Game): void {
     dots(c, fringe, '#201c2b80');
     c.restore();
     if (strength || g.forced) streaks(c, hit, Math.max(strength, g.forced ? 0.4 : 0));
-    if (g.held) jaw(c, g, g.elapsed - gripStart, color);
+    if (g.held) jaw(c, g, gripAge, color);
   });
   c.restore();
+  if (g.held) caption(c, 'hold', gripAge);
+  if (strike?.kind === 'push' || strike?.kind === 'burst') caption(c, strike.kind, age);
 }
