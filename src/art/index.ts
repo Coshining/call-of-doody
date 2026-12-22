@@ -13,8 +13,9 @@ function outlet(c: Pen, g: Game, time: number): void {
   c.scale(1 + g.effort * 0.045, 1 - g.effort * 0.07);
   c.rotate(g.forced ? Math.sin(time * 47) * 0.035 : 0);
   c.translate(0, -53);
-  paint(c, 'M-87-12L-69 2L-60 40L-78 49L-94 28ZM87-12L69 2L60 40L78 49L94 28Z', '#486554', 4);
-  paint(c, 'M-71-9Q-63 5-44 0L-23-5L0 1L23-5L44 0Q64 4 71-9L78 12Q57 23 36 18L0 13L-36 18Q-59 23-78 12Z', '#566f54', 4);
+  // 裤腰整片伸到警戒线背后，为用力压缩和强喷旋转留出余量。
+  paint(c, 'M-85-22H85L94 28L78 49L60 40H-60L-78 49L-94 28Z', '#486554', 4);
+  paint(c, 'M-67-22H67L78 12Q57 23 36 18L0 13L-36 18Q-59 23-78 12Z', '#566f54', 4);
   line(c, 'M-63 4Q-48 12-34 8M63 4Q48 12 34 8', 3, '#a4ae70');
   paint(c, 'M-82 27Q-86 6-58 1Q-26-4 0 7Q27-4 58 1Q85 6 82 27L68 47Q39 56 0 51Q-40 56-68 47Z', '#de795b', 5);
   paint(c, 'M-60 15Q-38 3-16 18L0 20L16 18Q40 3 60 15L56 38Q31 48 0 41Q-33 48-56 38Z', '#f4966d');
@@ -93,7 +94,6 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   c.lineJoin = 'round';
   c.lineCap = 'round';
   city(c);
-  radio(c, g, t);
 
   const mouthY = fieldY(Math.max(0, Math.min(1, g.distance)));
   c.save();
@@ -113,6 +113,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
     if (g.phase === 'playing') portions(c, g, t, mouthY);
   }
   c.restore();
+  radio(c, g, t);
   tactical(c, g);
 
   c.restore();
