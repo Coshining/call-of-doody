@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { act, createGame, step, type Game } from '../src/game';
+import { act, createGame, PARAMETERS, step, type Game } from '../src/game';
 
 function charge(taps: number): Game {
   const game = createGame();
@@ -62,6 +62,56 @@ test('怪物从远处开始向屁股逼近，约 23 秒无人投喂则失败', (
   verifySettlement(game, 'lost');
   expect(game.distance).toBe(0);
   expect(game.elapsed).toBeCloseTo(23, 1);
+});
+
+const tick = 1 / 120;
+
+function beforeBite(stepsLeft = 1): Game {
+  const game = createGame();
+  const biteStep = Math.ceil(1 / (PARAMETERS.monsterSpeed * tick));
+  step(game, (biteStep - stepsLeft) * tick);
+  expect(game.phase).toBe('playing');
+  expect(game.distance).toBeGreaterThan(0);
+  game.fullness = 99;
+  return game;
+}
+
+test('被咬同一步开放点按，最后一口跨过嘴位并喂满，胜局冻结', () => {
+  const game = beforeBite();
+  act(game, 'push');
+  step(game, tick);
+  expect(game).toMatchObject({ distance: 0, fullness: 100, portions: [{ contact: 'hit' }], phase: 'won' });
+  verifySettlement(game, 'won');
+});
+
+test('被咬同一步松手，只计入首步排出量，未满仍判负并冻结', () => {
+  const game = beforeBite();
+  act(game, 'hold');
+  for (let tap = 0; tap < 9; tap++) act(game, 'push');
+  act(game, 'release');
+  step(game, tick);
+  expect(game).toMatchObject({ distance: 0, emissionPortion: { contact: 'hit' }, phase: 'lost' });
+  expect(game.fullness).toBeCloseTo(99.158318, 6);
+  verifySettlement(game, 'lost');
+});
+
+test('晚一步点按无法翻盘或补记饱腹', () => {
+  const game = beforeBite();
+  step(game, tick);
+  expect(game.phase).toBe('lost');
+  act(game, 'push');
+  step(game, tick);
+  expect(game).toMatchObject({ phase: 'lost', fullness: 99, portions: [] });
+});
+
+test('提前一步接食仍会停步咀嚼，不提前判负', () => {
+  const game = beforeBite(2);
+  game.fullness = 98;
+  const distance = game.distance;
+  act(game, 'push');
+  step(game, tick);
+  expect(game).toMatchObject({ phase: 'playing', distance, mouth: 'chew' });
+  expect(game.fullness).toBeCloseTo(99.051648, 6);
 });
 
 test('松手按时间排出；夹断结算已排出部分并返还未排出压力', () => {
