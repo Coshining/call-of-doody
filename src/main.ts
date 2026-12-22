@@ -132,7 +132,7 @@ function finish(): void {
   text('#elapsed', `${game.elapsed.toFixed(1)} 秒`);
   text('#longest', `${game.longest.toFixed(1)} 厘米`);
   text('#widest', `${game.widest.toFixed(1)} 厘米`);
-  text('#peak', `${game.peak.toFixed(0)}%`);
+  text('#peak', `${Math.floor(game.peak)}%`);
   text('#accidents', `${game.accidents} 次`);
   controls.cancel();
   hold.setAttribute('aria-pressed', 'false');
