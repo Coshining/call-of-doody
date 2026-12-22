@@ -73,10 +73,12 @@ function advance(game: Game, dt: number): void {
   if (game.feedbackRemaining <= 0) game.feedback = null;
   updatePressure(game, dt);
   updateMouth(game, dt);
+  // 同步接食会转为咀嚼，但不能撤销本步已到达的碰撞。
+  const approach = PARAMETERS.monsterSpeed * dt;
+  const reachesPlayer = game.mouth === 'open' && game.distance <= approach;
   updatePortions(game, dt);
-  if (game.mouth === 'open') {
-    game.distance = Math.max(0, game.distance - PARAMETERS.monsterSpeed * dt);
-  }
+  if (reachesPlayer) game.distance = 0;
+  else if (game.mouth === 'open') game.distance -= approach;
   if (game.fullness >= 100) {
     game.fullness = 100;
     game.phase = 'won';
@@ -123,6 +125,21 @@ function updateMouth(game: Game, dt: number): void {
   } else game.mouth = 'open';
 }
 
+function movePortion(game: Game, portion: Portion, dt: number): Portion['contact'] {
+  const previousTop = portion.top;
+  portion.travelled += portion.speed * dt;
+  portion.top = portion.travelled;
+  portion.bottom = portion.top + portion.length;
+  // 用步初尾端到步末前端的扫过区间，避免近距离整份越过嘴位。
+  const crossesMouth = previousTop <= game.distance && portion.bottom >= game.distance;
+  if (portion.contact === 'falling' && portion.length > 0 && crossesMouth) {
+    portion.contact = game.mouth === 'open' ? 'hit' : 'miss';
+    if (portion.contact === 'hit') feed(game, portion.length, portion.width);
+    else setFeedback(game, 'miss');
+  }
+  return portion.contact;
+}
+
 function updatePortions(game: Game, dt: number): void {
   for (let index = game.portions.length - 1; index >= 0; index -= 1) {
     const portion = game.portions[index];
@@ -131,18 +148,8 @@ function updatePortions(game: Game, dt: number): void {
       if (game.mouth === 'open') game.portions.splice(index, 1);
       continue;
     }
-    if (portion.contact === 'falling' || portion.contact === 'miss') {
-      portion.travelled += portion.speed * dt;
-      portion.top = portion.travelled;
-      portion.bottom = portion.travelled + portion.length;
-      if (portion.contact === 'falling' && portion.top <= game.distance && portion.bottom >= game.distance) {
-        portion.contact = game.mouth === 'open' ? 'hit' : 'miss';
-        if (portion.contact === 'hit') {
-          feed(game, portion.length, portion.width);
-        } else setFeedback(game, 'miss');
-      }
-      if ((portion.contact === 'falling' || portion.contact === 'miss') && portion.top > 1) game.portions.splice(index, 1);
-    }
+    const contact = movePortion(game, portion, dt);
+    if (portion.top > 1 && contact !== 'hit') game.portions.splice(index, 1);
   }
 
   const portion = game.emissionPortion;
@@ -153,15 +160,8 @@ function updatePortions(game: Game, dt: number): void {
   portion.bottom = portion.top + portion.length;
   if (portion.contact === 'hit') addFullness(game, amount, portion.width);
   else {
-    portion.travelled += portion.speed * dt;
-    portion.top = portion.travelled;
-    portion.bottom = portion.top + portion.length;
-    if (portion.contact === 'falling' && portion.top <= game.distance && portion.bottom >= game.distance) {
-      portion.contact = game.mouth === 'open' ? 'hit' : 'miss';
-      if (portion.contact === 'hit') feed(game, portion.length, portion.width);
-      else setFeedback(game, 'miss');
-    }
-    if (portion.top > 1 && portion.contact !== 'hit') game.portions.splice(game.portions.indexOf(portion), 1);
+    const contact = movePortion(game, portion, dt);
+    if (portion.top > 1 && contact !== 'hit') game.portions.splice(game.portions.indexOf(portion), 1);
   }
   recordSize(game, portion);
   if (portion.length >= portion.targetLength - 1e-9) {
