@@ -38,10 +38,10 @@ function candyDot(c: Pen, width: number, height: number, phase: number): void {
   c.translate(0, height / 2);
   c.scale(width / 11, height / 9);
   c.transform(1, 0, 0.22 * Math.sin(phase), 1, 0, 0);
-  paint(c, 'M-5.5 0Q-5.5-4.5 0-4.5Q5-4.5 5.5 0Q6 4.5 0 4.5Q-5 4.5-5.5 0Z', violet, 2.4);
-  oval(c, -0.8, -1, 4.5, 3.2, lime);
-  oval(c, -2.3, -2, 1.6, 1.1, paper);
-  oval(c, 3, 2, 1.2, 0.8, pink);
+  paint(c, 'M-6.7 0Q-6.7-6 0-6Q6.2-6 6.7 0Q7.2 6 0 6Q-6.2 6-6.7 0Z', violet, 2.2);
+  oval(c, -0.4, -0.4, 3.8, 3.4, lime);
+  oval(c, -2, -2, 1.5, 1.1, paper);
+  oval(c, 3.5, 2.5, 1, 0.8, pink);
 }
 
 function shell(c: Pen, portion: Portion, pitch: number, sway: number): void {
