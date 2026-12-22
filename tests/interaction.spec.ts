@@ -87,6 +87,29 @@ test('键盘用力和静音按钮均更新可访问状态', async ({ game }) => 
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
 });
 
+async function checkMuteClearance(game: Page, state: string) {
+  const mute = game.locator('#mute');
+  await expect(mute).toBeFocused();
+  await expect(mute).toHaveCSS('outline-style', 'solid');
+  await game.screenshot({ path: `logs/playwright/narrow-${state}.png` });
+  const { size, clear } = await mute.evaluate(button => {
+    const box = button.getBoundingClientRect();
+    const style = getComputedStyle(button);
+    const edge = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+    const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
+    const bounds = canvas.getBoundingClientRect();
+    const scale = canvas.width / bounds.width;
+    // 焦点框下方及外围 4 CSS px 应只有电台底色，不能盖住画布文字。
+    const left = Math.floor((box.left - bounds.left - edge - 4) * scale);
+    const bottom = Math.ceil((box.bottom - bounds.top + edge + 4) * scale);
+    const { data } = canvas.getContext('2d')!.getImageData(left, 0, canvas.width - left, bottom);
+    const pixels = new Uint32Array(data.buffer);
+    return { size: Math.min(box.width, box.height), clear: pixels.every(pixel => pixel === pixels[0]) };
+  });
+  expect(size).toBeGreaterThanOrEqual(42);
+  expect.soft(clear, `${state}：静音焦点框与状态文字应有 4px 空隙`).toBe(true);
+}
+
 test('静音下停点后压力继续上涨，强喷锁定结束后恢复夹紧', async ({ game }) => {
   const hold = game.locator('#hold');
   const mute = game.locator('#mute');
@@ -102,12 +125,17 @@ test('静音下停点后压力继续上涨，强喷锁定结束后恢复夹紧',
 
   const stoppedAt = await pressure(game);
   await expect(game.getByRole('status')).toContainText('肠压正在自动上升');
+  await game.setViewportSize({ width: 320, height: 568 });
+  await mute.focus();
+  await checkMuteClearance(game, 'pressure');
   await expect.poll(() => pressure(game), { timeout: 2000 }).toBeGreaterThan(stoppedAt);
   await expect(game.getByRole('status')).toContainText('即将失控');
+  await checkMuteClearance(game, 'warning');
   await expect(game.getByRole('status')).toContainText('强制喷射', { timeout: 12_000 });
   await expect(hold).toHaveAttribute('aria-pressed', 'false');
   await expect(hold).toHaveAttribute('aria-disabled', 'true');
   await game.keyboard.up('d');
+  await checkMuteClearance(game, 'locked');
 
   await expect(hold).toHaveAttribute('aria-disabled', 'false', { timeout: 5_000 });
   await game.keyboard.down('d');
@@ -115,6 +143,8 @@ test('静音下停点后压力继续上涨，强喷锁定结束后恢复夹紧',
   await game.keyboard.up('d');
   await expect(hold).toHaveAttribute('aria-pressed', 'false');
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await assertNoScroll(game);
+  await game.setViewportSize(mobile.viewport);
   await assertNoScroll(game);
 });
 
