@@ -1,4 +1,5 @@
 export type Phase = 'playing' | 'won' | 'lost';
+export type Mode = 'single' | 'endless';
 export type Mouth = 'open' | 'chew' | 'swallow';
 export type Action = 'push' | 'hold' | 'release' | 'cancel';
 export type Sound = 'push' | 'rumble' | 'release' | 'swallow' | 'burst';
@@ -16,12 +17,15 @@ export interface Portion {
   length: number;
   targetLength: number;
   speed: number;
-  contact: 'falling' | 'hit' | 'miss';
+  contact: 'falling' | 'hit' | 'miss' | 'spent';
   /** 仅用于绘制。长条脱离时记录模拟秒数，接住后也能继续向嘴里滑落。 */
   tail: 'pellet' | 'attached' | { detachedAt: number };
 }
 
 export interface Game {
+  mode: Mode;
+  fed: number;
+  handoffRemaining: number;
   phase: Phase;
   pressure: number;
   held: boolean;

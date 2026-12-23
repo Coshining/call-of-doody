@@ -1,7 +1,9 @@
-import { type Action, type Feedback, type Game, PARAMETERS, type Portion } from './model';
+import { type Action, type Feedback, type Game, type Mode, PARAMETERS, type Portion } from './model';
+import { advanceHandoff, appetite, approachSpeed, chewTime, completeTarget } from './endless';
 
-export type { Action, Feedback, Game, GameParameters, Mouth, Phase, Portion, Sound } from './model';
+export type { Action, Feedback, Game, GameParameters, Mode, Mouth, Phase, Portion, Sound } from './model';
 export { PARAMETERS } from './model';
+export { handoffDuration } from './endless';
 
 // 本次试验固定初始口距为 100 厘米，粗细沿用 215 逻辑像素的标尺，与渲染缩放无关。
 function recordSize(game: Game, portion: Portion): void {
@@ -9,8 +11,9 @@ function recordSize(game: Game, portion: Portion): void {
   game.widest = Math.max(game.widest, portion.width * 100 / 215);
 }
 
-export function createGame(): Game {
+export function createGame(mode: Mode = 'single'): Game {
   return {
+    mode, fed: 0, handoffRemaining: 0,
     phase: 'playing', pressure: 0, held: false, forced: false, mouth: 'open',
     fullness: 0, distance: 1, elapsed: 0, longest: 0, widest: 0, peak: 0, accidents: 0,
     portions: [], sounds: [], feedback: null, effort: 0, relief: 0,
@@ -72,16 +75,21 @@ function advance(game: Game, dt: number): void {
   game.rumbleRemaining = Math.max(0, game.rumbleRemaining - dt);
   if (game.feedbackRemaining <= 0) game.feedback = null;
   updatePressure(game, dt);
+  if (game.handoffRemaining > 0) {
+    updatePortions(game, dt);
+    advanceHandoff(game, dt);
+    return;
+  }
   updateMouth(game, dt);
   // 同步接食会转为咀嚼，但不能撤销本步已到达的碰撞。
-  const approach = PARAMETERS.monsterSpeed * dt;
+  const approach = approachSpeed(game.fed) * dt;
   const reachesPlayer = game.mouth === 'open' && game.distance <= approach;
   updatePortions(game, dt);
   if (reachesPlayer) game.distance = 0;
   else if (game.mouth === 'open') game.distance -= approach;
   if (game.fullness >= 100) {
     game.fullness = 100;
-    game.phase = 'won';
+    completeTarget(game);
   } else if (game.distance <= 0) game.phase = 'lost';
 }
 
@@ -132,7 +140,7 @@ function movePortion(game: Game, portion: Portion, dt: number): Portion['contact
   portion.bottom = portion.top + portion.length;
   // 用步初尾端到步末前端的扫过区间，避免近距离整份越过嘴位。
   const crossesMouth = previousTop <= game.distance && portion.bottom >= game.distance;
-  if (portion.contact === 'falling' && portion.length > 0 && crossesMouth) {
+  if (!game.handoffRemaining && portion.contact === 'falling' && portion.length > 0 && crossesMouth) {
     portion.contact = game.mouth === 'open' ? 'hit' : 'miss';
     if (portion.contact === 'hit') feed(game, portion.length, portion.width);
     else {
@@ -161,10 +169,11 @@ function updatePortions(game: Game, dt: number): void {
   const amount = Math.min(portion.targetLength - portion.length, portion.targetLength * dt / duration);
   portion.length += amount;
   portion.bottom = portion.top + portion.length;
-  if (portion.contact === 'hit') addFullness(game, amount, portion.width);
-  else {
-    const contact = movePortion(game, portion, dt);
-    if (portion.top > 1 && contact !== 'hit') game.portions.splice(game.portions.indexOf(portion), 1);
+  if (portion.contact === 'hit') {
+    if (!game.handoffRemaining) addFullness(game, amount, portion.width);
+  } else if (portion.contact !== 'spent') {
+    movePortion(game, portion, dt);
+    if (portion.top > 1) game.portions = game.portions.filter(item => item !== portion);
   }
   recordSize(game, portion);
   if (portion.length >= portion.targetLength - 1e-9) {
@@ -194,7 +203,7 @@ function emit(game: Game, forced: boolean): void {
   game.portions.push(portion);
   game.emissionPortion = portion;
   game.emissionPressure = pressure;
-  game.emissionRemaining = forced ? PARAMETERS.forceDuration : 0.7;
+  game.emissionRemaining = forced ? PARAMETERS.forceDuration : PARAMETERS.releaseDuration;
   game.pressure = 0;
   game.sounds.push(forced ? 'burst' : 'release');
   if (forced) {
@@ -243,8 +252,8 @@ function feed(game: Game, length: number, width: number): void {
 
 function addFullness(game: Game, length: number, width: number): void {
   const gain = length * (PARAMETERS.fullnessPerLength + width * PARAMETERS.fullnessPerWidth);
-  game.fullness = Math.min(100, game.fullness + gain);
-  game.mouthRemaining += length * PARAMETERS.chewPerLength;
+  game.fullness = Math.min(100, game.fullness + gain / appetite(game.fed));
+  game.mouthRemaining += chewTime(game.fed, length);
 }
 
 function setFeedback(game: Game, feedback: Exclude<Feedback, null>): void {
