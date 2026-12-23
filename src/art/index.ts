@@ -77,7 +77,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   c.fillRect(0, 0, 342, 480);
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  const mouthY = Math.max(205, fieldY(Math.max(0, Math.min(1, g.distance))));
+  const mouthY = fieldY(Math.max(0, Math.min(1, g.distance)));
   c.save();
   c.clip(contour('M0 120H342V420H0Z'));
   recoil(c, g);

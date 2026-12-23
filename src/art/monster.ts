@@ -1,4 +1,5 @@
 import { PARAMETERS, type Game } from '../game';
+import { reducedMotion } from './impact';
 import { both, contour, gold, ink, line, mint, oval, paint, paper, type Pen } from './ink';
 
 const shade = '#2cbaa3';
@@ -8,68 +9,67 @@ const light = '#ddffeb';
 function limbs(c: Pen, walk: number): void {
   both(c, side => {
     c.save();
-    c.translate(0, side * walk * 5);
-    paint(c, 'M43 69C69 56 93 86 76 94Q58 100 37 81Z', shade, 4);
-    line(c, 'M67 93L65 88M74 91L71 87', 2.5);
-    c.translate(0, -side * walk * 10);
+    c.translate(0, side * walk * 2);
+    paint(c, 'M41 73Q70 57 82 80Q88 89 72 89H50Q39 89 41 73Z', shade, 4);
+    line(c, 'M67 88L65 83M74 88L71 83', 2.5);
+    c.restore();
+    c.save();
+    c.translate(0, 29 - side * walk * 5);
     paint(c, 'M78 14Q96 26 111 12C135 11 117 61 85 51Z', shade, 4);
     paint(c, 'M99 24Q128 1 116 31Q110 40 95 39Z', mint);
     line(c, 'M110 19L115 24M103 24L108 29', 2.5);
     c.restore();
-    paint(c, 'M61-18Q93-21 101-48Q114 1 78 12Z', '#ef9031', 4.5);
-    paint(c, 'M70-17Q92-19 101-40Q97-9 75-3Z', gold);
-    line(c, 'M86-22L94-15M94-30L100-25', 2.5);
-    line(c, 'M74-14L81-17', 3, paper);
+    paint(c, 'M70 29Q96 30 110 8Q119 48 81 54Z', '#ef9031', 4.5);
+    paint(c, 'M80 31Q98 30 108 15Q107 38 85 43Z', gold);
+    line(c, 'M92 27L99 34M101 21L107 26', 2.5);
+    line(c, 'M94 30L99 27', 3, paper);
   });
 }
 
 function body(c: Pen, fullness: number): void {
-  const shape = `M0-29Q17-28 35-40Q73-54 86 0C128 60 81 92 0 89
-    C-80 95-126 56-86 0Q-74-53-35-40Q-17-28 0-29Z`;
-  paint(c, shape, mint, 5);
+  const shape = `M-15 2.5H15C42 2.5 45 16 70 16C108 16 121 83 42 87Q0 92-42 87
+    C-121 83-108 16-70 16C-45 16-42 2.5-15 2.5Z`;
+  paint(c, shape, mint);
   c.save();
   c.clip(contour(shape));
   paint(c, 'M-109 13Q-84 73 0 68Q78 75 110 13V100H-110Z', shade);
   paint(c, 'M-100 49Q0 109 100 49V100H-100Z', deep);
   oval(c, 0, 76, 49 + fullness * 20, 13 + fullness * 9, '#bdf7be');
   both(c, () => {
-    oval(c, 80, 5, 5, 7, shade);
-    oval(c, 89, 15, 3, 4, shade);
-    line(c, 'M95 32Q97 22 91 17', 4, light);
-    paint(c, 'M13-26L23-14L30-29L36-20L49-41Z', shade);
+    oval(c, 86, 57, 4, 5, shade);
+    oval(c, 79, 73, 3, 3, deep);
+    line(c, 'M91 53L92 48', 3, light);
   });
   c.restore();
-  line(c, shape, 4.5);
-  line(c, 'M-11-20Q-4-18 2-19M10-20L11-20', 4, light);
+  line(c, shape, 5);
 }
 
-function eyes(c: Pen, hungry: boolean, miss: boolean): void {
+function eyes(c: Pen, hungry: boolean, squint: boolean): void {
   both(c, side => {
-    if (hungry) {
-      oval(c, 52, -19, 25, 27, '#fffdf1', 4);
-      oval(c, 48, -22, 16, 20, ink);
-      oval(c, 51, -14, 9, 6, '#455162');
+    if (squint) {
+      line(c, 'M86 23L62 39L86 46M89 31L78 36', 5);
+    } else if (hungry) {
+      oval(c, 74, 35, 19, 22, '#fffdf1', 4);
+      oval(c, 71, 32, 13, 16, ink);
+      oval(c, 73, 40, 8, 5, '#455162');
       c.save();
-      c.translate(47 + 3 * side, -26);
+      c.translate(70 + 2 * side, 28);
       paint(c, 'M0-10Q1-2 9 0Q2 1 0 10Q-1 2-9 0Q-2-2 0-10Z', '#fff');
       oval(c, 6, 11, 2.7, 2.7, '#fff');
       c.restore();
-      line(c, 'M39-50L47-53', 3.5);
-    } else if (miss) {
-      line(c, 'M64-27L42-14L64-7', 5);
     } else {
-      line(c, 'M36-11Q48-32 64-14', 5);
-      line(c, 'M64-13L69-17', 3);
+      line(c, 'M58 40Q70 19 86 37M85 37L90 33', 5);
     }
-    oval(c, 68, 13, 14, 7, '#ff8975');
-    line(c, 'M60 14L64 10M68 16L72 11M76 15L78 12', 2.5, '#be4551');
+    oval(c, 66, 63, 14, 6, '#ff8975');
+    line(c, 'M58 64L62 60M66 66L70 61M74 65L76 62', 2.5, '#be4551');
   });
 }
 
-function open(c: Pen, time: number): void {
+function open(c: Pen, time: number, rush: number, snap: number): void {
   c.save();
-  c.scale(1, 1 + 0.045 * Math.sin(time * 5));
-  const jaw = 'M-52 15Q-45-1 0 0Q48-2 52 15C58 50 31 68 0 68C-34 68-58 45-52 15Z';
+  c.scale(1 + rush * 0.12, 1 + 0.045 * Math.sin(time * 5) + rush * 0.14 - snap * 0.32);
+  // 5px 描边的外缘正好落在局部 y=0，张合只改变下颌位置。
+  const jaw = 'M-15 2.5H15Q48 2.5 52 17C58 50 31 68 0 68C-34 68-58 45-52 17Q-48 2.5-15 2.5Z';
   paint(c, jaw, '#451934', 5);
   c.save();
   c.clip(contour(jaw));
@@ -79,10 +79,15 @@ function open(c: Pen, time: number): void {
   line(c, 'M-22 49L-16 48', 4, paper);
   both(c, () => {
     paint(c, 'M14-3Q21 39 36 2ZM32 61L39 42Q42 39 49 55Z', paper, 3);
+    if (rush > 0) {
+      c.globalAlpha *= rush;
+      paint(c, 'M0 1L8 16L16 1ZM8 70L21 45L32 64Z', paper, 3);
+    }
   });
   c.restore();
-  line(c, jaw, 4.5);
+  line(c, jaw, 5);
   // 嘴角挂着的一滴口水，避开正中的接食点。
+  c.globalAlpha *= 1 - rush;
   c.translate(-43, 48);
   c.scale(1, 1 + 0.14 * Math.sin(time * 4));
   paint(c, 'M0-5Q11 1 5 16C4 27-9 24-5 14Q-2 7-5 1Z', '#87eeff', 2.5);
@@ -92,45 +97,67 @@ function open(c: Pen, time: number): void {
 
 function eat(c: Pen, chew: number, swallow: number, won: boolean): void {
   both(c, side => {
-    c.translate(chew * side * 6, 0);
-    paint(c, 'M34 10C82-10 91 57 47 53Q25 47 34 10Z', mint);
-    line(c, 'M38 5Q22 15 40 23M75 26Q74 40 61 43', 3.5);
-    line(c, 'M50 11L58 10', 4, light);
-    if (swallow === 0) line(c, 'M107 13L114 22L108 30M115 11L120 17', 3);
+    c.translate(chew * side * 4, 0);
+    paint(c, 'M26 18C53 10 65 60 35 58Q17 52 26 18Z', mint);
+    line(c, 'M30 16Q18 21 32 30M51 39Q53 52 40 55', 3.5);
+    line(c, 'M36 22L41 24', 4, light);
+    if (swallow === 0) line(c, 'M119 26L126 35L120 43M127 24L132 30', 3);
   });
   if (won) {
-    paint(c, 'M-25 8Q0 17 25 8Q0 52-25 8Z', '#fa5266', 4);
+    paint(c, 'M-25 10Q0-6 25 10Q0 56-25 10Z', '#fa5266', 4);
   } else if (swallow > 0) {
-    oval(c, 0, 8, 8, 6, ink);
+    oval(c, 0, 7, 10, 7, ink);
     const y = 24 + 44 * swallow;
     oval(c, 0, y, 22, 17, shade);
     oval(c, 0, y - 4, 22, 16, mint);
     oval(c, -7, y - 10, 6, 2, light);
   } else {
-    c.translate(chew * 5, chew * 3);
-    line(c, 'M-25 4Q-7-1 0 9Q9-1 25 5', 5);
-    line(c, 'M-7 18Q0 22 7 18', 2.5);
+    line(c, 'M-27 12Q-24 2.5-14 2.5H14Q24 2.5 27 12', 5);
+    c.translate(chew * 4, chew * 2);
+    line(c, 'M-24 11Q-7 6 0 14Q9 6 24 11', 4);
+    line(c, 'M-7 22Q0 26 7 22', 2.5);
   }
 }
 
+function biteLines(c: Pen, strength: number): void {
+  both(c, () => {
+    c.globalAlpha *= strength;
+    paint(c, 'M53 19L91 0L87 14L150 6L115 34L159 42L95 68Z', gold, 4);
+    paint(c, 'M80 22L129 13L101 31L137 40L99 44Z', paper);
+    paint(c, 'M96 54L112 153L84 66ZM63 72L66 186L49 76Z', ink);
+    line(c, 'M99 76L107 123M59 95L63 149', 3, gold);
+  });
+}
+
 export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds = 0): void {
-  const hungry = g.mouth === 'open' && g.phase !== 'won';
-  const chew = g.mouth === 'chew' ? Math.sin(t * 15) : 0;
-  const swallow = g.mouth === 'swallow' ? 1 - g.mouthRemaining / PARAMETERS.swallowDuration : 0;
-  const squash = 0.04 * chew + 0.08 * Math.sin(swallow * Math.PI);
+  const lost = g.phase === 'lost';
+  const won = g.phase === 'won';
+  const still = reducedMotion();
+  const time = still ? 0 : t;
+  // 同一步可能已经接食转为咀嚼，但只要失败，仍从张嘴姿态扑咬。
+  const hungry = lost || (!won && g.mouth === 'open');
+  const chew = !lost && g.mouth === 'chew' ? Math.sin(time * 15) : 0;
+  const swallow = !lost && g.mouth === 'swallow' ? 1 - g.mouthRemaining / PARAMETERS.swallowDuration : 0;
+  const squash = 0.025 * chew + 0.08 * Math.sin(swallow * Math.PI);
   const fullness = g.fullness / 100;
-  const walk = hungry ? Math.sin(t * 6) : 0;
-  const transition = Number.isFinite(endSeconds) ? Math.max(0, Math.min(0.55, endSeconds)) / 0.55 : 0;
-  const exit = g.phase === 'won' ? transition : 0;
-  const bite = g.phase === 'lost' ? transition : 0;
+  const elapsed = Number.isFinite(endSeconds) ? Math.max(0, Math.min(0.55, endSeconds)) : 0;
+  const exit = won && !still ? elapsed / 0.55 : 0;
+  const attack = lost ? elapsed : 0;
+  const rush = lost && still ? 1 : 1 - (1 - Math.min(1, attack / 0.16)) ** 2;
+  const snap = lost && still ? 1 : Math.min(1, Math.max(0, (attack - 0.16) / 0.08));
+  const walk = hungry ? Math.sin(time * 6) * (1 - rush) : 0;
+  const lift = still ? 0 : rush * 52;
   c.save();
-  c.translate(171 + Math.sin(exit * Math.PI) * 18, mouthY + exit * 153 - bite * 34);
-  c.rotate(exit * 0.16 - bite * 0.13);
-  c.scale(1 + fullness * 0.1 + squash + bite * 0.22, 1 - squash + walk * 0.023 - bite * 0.18);
+  c.translate(171 + Math.sin(exit * Math.PI) * 18, mouthY + exit * 153 - lift);
+  if (rush > 0 && !still) biteLines(c, rush * Math.min(1, (0.55 - elapsed) / 0.24));
+  c.rotate(exit * 0.16);
+  // 开局嘴下只有 96px：脚底含描边和迈步最多 93px，纵向拉伸不超过 1.025。
+  c.scale(1 + fullness * 0.1 + squash + rush * 0.06 + snap * 0.18,
+    1 - squash + walk * 0.023 + rush * 0.22 - snap * 0.32);
   limbs(c, walk);
   body(c, fullness);
-  eyes(c, hungry, g.feedback === 'miss');
-  if (hungry) open(c, t);
-  else eat(c, chew, swallow, g.phase === 'won');
+  eyes(c, hungry, snap > 0 || (!hungry && g.feedback === 'miss'));
+  if (hungry) open(c, time, rush, snap);
+  else eat(c, chew, swallow, won);
   c.restore();
 }
