@@ -2,7 +2,7 @@
      role="img" aria-labelledby="title desc" fill="#1e1b29" font-weight="bold"
      font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
   <title id="title">《屎命召唤》战地大特写</title>
-  <desc id="desc">历史构图草案，非当前游戏截图。草案画有肠压 92%、饱腹度 68% 的张嘴怪物和操作按钮；怪物张嘴，未表现接住电码软糖或咀嚼。</desc>
+  <desc id="desc">战地大特写构图示意，非游戏截图。士兵肠压升至 92%，电码软糖沿中轴下落，正对怪物轮廓最高处的上唇。怪物饱腹度 68%，张嘴待接。左手点按用力，右手按住夹紧。</desc>
   <rect width="342" height="608" fill="#ffe8a6"/>
   <defs>
     <pattern id="dd-dot" width="7" height="7" patternUnits="userSpaceOnUse"><circle fill="#ca7738" r="1.3" cx="3" cy="3"/></pattern>
@@ -58,9 +58,9 @@
   </g>
   <g transform="translate(240 279) rotate(7)">
     <path d="M-13 12Q-31-12-3-22L50-22Q82-9 60 13L20 18 0 33 6 16Z" fill="#fffbeb" stroke="#1e1b29" stroke-width="4" stroke-linejoin="round"/>
-    <text x="24" y="5" font-size="17" text-anchor="middle">嚼嚼…</text>
+    <text x="24" y="5" font-size="17" text-anchor="middle">啊——</text>
   </g>
-  <g transform="translate(171 211)" stroke="#1e1b29" stroke-width="3" stroke-linejoin="round">
+  <g id="fall" transform="translate(171 211)" stroke="#1e1b29" stroke-width="3" stroke-linejoin="round">
     <path d="M-8 0Q-19 6-10 14H9Q18 7 8 0Z" fill="#7440ee"/>
     <path d="M-5 2H5Q12 6 5 10H-5Q-12 7-5 2Z" fill="#c1ff45" stroke="none"/>
     <path d="M-8 20Q-19 26-10 34H9Q18 27 8 20Z" fill="#7440ee"/>
@@ -74,21 +74,27 @@
   </g>
   <g id="mon" transform="translate(171 394) scale(1.07)" stroke="#1e1b29" stroke-linejoin="round" stroke-linecap="round" stroke-width="4">
     <ellipse cx="0" cy="54" rx="86" ry="10" stroke="none"/>
-    <path d="M-75-21Q-99-29-93-58Q-79-40-54-47M75-21Q99-29 93-58Q79-40 54-47" fill="#ffda53"/>
+    <path d="M-75-4Q-100-10-98-37Q-82-21-57-29M75-4Q100-10 98-37Q82-21 57-29" fill="#ffda53"/>
     <path d="M-53 34Q-78 60-47 57L-27 49M53 34Q78 60 47 57L27 49" fill="#3fa397"/>
-    <path d="M-79-18Q-79-64-7-64Q72-72 80-21C131 20 66 58-2 51C-74 60-125 21-79-18Z" fill="#8bedd4"/>
+    <path d="M-79-18Q-76-46-37-47H37Q76-46 79-18C131 20 66 58-2 51C-74 60-125 21-79-18Z" fill="#8bedd4"/>
     <path d="M-87 14Q-5 65 88 12Q75 51 0 49Q-66 53-87 14" stroke="none" fill="#44bfa6"/>
-    <path d="M-53-42Q-44-50-30-50" stroke="#ecffed" stroke-width="6" fill="none"/>
+    <path d="M-69-20L-62-27" stroke="#ecffed" stroke-width="5" fill="none"/>
     <path d="M-78-1L-72-9M-70 1L-63-8M67 0L73-8M75 0L80-7" stroke="#ff846f"/>
-    <path d="M-39-57Q0-85 39-57Q49-46 41-31Q26-16 0-17Q-27-17-42-31Q-49-47-39-57Z" fill="#451934"/>
-    <path d="M-29-24Q-14-39 0-28Q15-40 30-24Q9-27 0-19Q-10-28-29-24Z" fill="#fa5266" stroke="none"/>
-    <path d="M-56-3Q-51-25-34-15Q-27-9-35 2Q-46 7-56-3ZM56-3Q51-25 34-15Q27-9 35 2Q46 7 56-3Z" fill="#fffdeb"/>
-    <path d="M-31 9Q-20 0-10 10M10 10Q21 0 31 9" fill="none" stroke-width="5"/>
-    <path d="M-68-40L-82-54M68-40L82-54" fill="none" stroke="#ffce40" stroke-width="5"/>
+    <g id="mouth-open">
+      <ellipse cy="-42" rx="55" ry="27" fill="#ff826c"/>
+      <ellipse cy="-42" rx="46" ry="20" fill="#451934" stroke-width="3"/>
+      <path d="M-29-29Q-15-42 0-34Q15-42 29-29Q0-19-29-29Z" fill="#fa5266" stroke="none"/>
+      <path d="M-37-58L-29-61" fill="none" stroke="#fff6d2"/>
+    </g>
+    <g fill="#fffdeb" stroke-width="3">
+      <ellipse cx="-43" cy="-4" rx="13" ry="12"/>
+      <ellipse cx="43" cy="-4" rx="13" ry="12"/>
+    </g>
+    <path d="M-40-9v3M40-9v3" stroke-width="8"/>
     <path d="M-104-9L-111 1-103 10M107-9L114 1 107 10" fill="none"/>
   </g>
   <g text-anchor="middle">
-    <text x="171" y="504" font-size="15" fill="#fff6df">饱腹 68%　/　进食中</text>
+    <text x="171" y="504" font-size="15" fill="#fff6df">饱腹 68%　/　张嘴待接</text>
     <g stroke="#1e1b29" stroke-width="3">
       <rect x="22" y="522" width="137" height="70" rx="15"/>
       <rect x="183" y="522" width="137" height="70" rx="15"/>
