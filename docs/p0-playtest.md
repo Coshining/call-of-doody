@@ -18,6 +18,17 @@
 
 仅在可信的私人局域网开放服务；不要在公共 Wi-Fi 上启动。项目依赖或离线页面缺失时请联系跟测者准备，不要把自动化结果当作真机结论。
 
+## 自动化视觉实例
+
+以下图片来自桌面 Chromium 手机视口模拟，用于对照当前画面状态，不是真机截图。近景帧和失败演出帧对应 [`tests/bite.spec.ts`](../tests/bite.spec.ts) 的回归采样；失败首帧后的 160ms、240ms 是大致采样时点，不是胜负或演出判定阈值。
+
+| 帧 | 状态 | 画面 |
+| --- | --- | --- |
+| feed | 大份到达张开的嘴并成功接食，饱腹增加 | <img src="assets/p0/mobile-bite-feed.png" width="180" alt="张嘴接食帧"> |
+| near | 空腹怪物逼近出口，仍未接触 | <img src="assets/p0/mobile-bite-near.png" width="180" alt="接触前近景帧"> |
+| peak | 失败首帧后约 160ms，怪物正在向上扑咬 | <img src="assets/p0/mobile-bite-peak.png" width="180" alt="失败扑咬约160毫秒帧"> |
+| snap | 失败首帧后约 240ms，扑咬演出继续 | <img src="assets/p0/mobile-bite-snap.png" width="180" alt="失败扑咬约240毫秒帧"> |
+
 ## 试玩操作
 
 ### 离线单机
