@@ -1,4 +1,4 @@
-import { PARAMETERS, type Game } from '../game';
+import { handoffDuration, PARAMETERS, type Game } from '../game';
 import { city } from './city';
 import { battlefieldInk, recoil, reducedMotion } from './impact';
 import { contour, hazard, line, oval, paint, type Pen } from './ink';
@@ -36,6 +36,7 @@ function tactical(c: Pen, g: Game): void {
   let leftColor = '#fff8dd';
   if (g.phase === 'won') { left = '任务成功'; leftColor = '#77efd0'; }
   else if (g.phase === 'lost') { left = '设施遇袭'; leftColor = '#ff6655'; }
+  else if (g.handoffRemaining > 0) { left = '嗝！下一只'; leftColor = '#ffd450'; }
   else if (g.feedback === 'hit') { left = '成功接食'; leftColor = '#77efd0'; }
   else if (g.feedback === 'miss') { left = '未能接住'; leftColor = '#ff6655'; }
   else if (g.mouth === 'chew') { left = '怪物咀嚼中'; leftColor = '#ffd450'; }
@@ -59,12 +60,15 @@ function tactical(c: Pen, g: Game): void {
   c.textBaseline = 'middle';
   c.font = '900 15px "PingFang SC", "Microsoft YaHei", sans-serif';
   c.fillStyle = leftColor;
-  c.fillText(left, 15, 457, 146);
-  c.fillStyle = '#675c70';
-  c.fillRect(169, 445, 2, 24);
+  const width = g.mode === 'endless' ? 110 : 146;
+  c.fillText(left, 15, 457, width);
+  if (g.mode === 'single') {
+    c.fillStyle = '#675c70';
+    c.fillRect(169, 445, 2, 24);
+  }
   c.fillStyle = rightColor;
   c.textAlign = 'right';
-  c.fillText(right, 327, 457, 147);
+  c.fillText(right, 327, 457, width);
 }
 
 /** Draw one frame on a 342 x 480 logical canvas. `time` is animation time in seconds. */
@@ -77,14 +81,16 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   c.fillRect(0, 0, 342, 480);
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  const mouthY = fieldY(Math.max(0, Math.min(1, g.distance)));
+  const leaving = g.handoffRemaining > 0;
+  const exit = leaving && !reducedMotion() ? 1 - g.handoffRemaining / handoffDuration : 0;
+  const mouthY = fieldY(g.distance) + exit ** 2 * 235;
   c.save();
   c.clip(contour('M0 120H342V420H0Z'));
   recoil(c, g);
   city(c);
   battlefieldInk(c, g);
   outlet(c, g);
-  if (g.phase === 'playing') lane(c, mouthY, t);
+  if (g.phase === 'playing' && !leaving) lane(c, mouthY, t);
   monster(c, g, t, mouthY, endSeconds);
   if (g.phase === 'playing') portions(c, g, t, mouthY);
   c.restore();

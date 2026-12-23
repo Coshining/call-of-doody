@@ -1,5 +1,5 @@
 import { draw, impact, resetImpact } from './art';
-import { act, createGame, step, type Action } from './game';
+import { act, createGame, step, type Action, type Mode } from './game';
 import { playAudio, stopAudio, unlockAudio } from './ui/audio';
 import { bindControls } from './ui/controls';
 import { pulse, stopHaptics } from './ui/haptics';
@@ -19,8 +19,17 @@ const status = document.querySelector<HTMLElement>('#status')!;
 const report = document.querySelector<HTMLElement>('#report')!;
 const resultTitle = document.querySelector<HTMLElement>('#outcome')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
+const score = document.querySelector<HTMLElement>('#score')!;
+const fed = document.querySelector<HTMLElement>('#fed')!;
+const target = document.querySelector<HTMLElement>('#target')!;
 
-let game = createGame();
+const mode: Mode = new URLSearchParams(location.search).get('mode') === 'single' ? 'single' : 'endless';
+let game = createGame(mode);
+if (mode === 'endless') {
+  document.title = '屎命召唤 · 人类最后的防线';
+  text('#dispatch-title', '人类最后的防线');
+  score.hidden = false;
+}
 let muted = false;
 let previousTime: number | undefined;
 let accumulator = 0;
@@ -98,11 +107,30 @@ function text(selector: string, value: string): void {
   document.querySelector<HTMLElement>(selector)!.textContent = value;
 }
 
+function updateScore(): void {
+  if (mode !== 'endless') return;
+  const count = String(game.fed);
+  if (fed.textContent !== count) fed.textContent = count;
+  const leaving = game.handoffRemaining > 0;
+  score.toggleAttribute('data-fed', leaving);
+  const label = `第 ${leaving ? game.fed : game.fed + 1} 只`;
+  if (target.textContent !== label) {
+    target.textContent = label;
+    fullness.setAttribute('aria-label', `${label}饱腹度`);
+  }
+}
+
 function finish(): void {
   report.hidden = false;
   report.dataset.phase = game.phase;
-  resultTitle.textContent = game.phase === 'won' ? '任务成功' : '任务失败';
-  text('#reason', game.phase === 'won' ? '怪物吃饱了，地球保住了！' : '怪物没吃饱，你被咬了！');
+  report.dataset.mode = mode;
+  if (mode === 'endless') {
+    resultTitle.textContent = `喂饱 ${game.fed} 只`;
+    text('#reason', `被咬了！第 ${game.fed + 1} 只饱腹 ${Math.floor(game.fullness)}%`);
+  } else {
+    resultTitle.textContent = game.phase === 'won' ? '任务成功' : '任务失败';
+    text('#reason', game.phase === 'won' ? '怪物吃饱了，地球保住了！' : '怪物没吃饱，你被咬了！');
+  }
   text('#elapsed', `${game.elapsed.toFixed(1)} 秒`);
   text('#longest', `${game.longest.toFixed(1)} 厘米`);
   text('#widest', `${game.widest.toFixed(1)} 厘米`);
@@ -138,6 +166,7 @@ function render(now: number): void {
   paint();
 
   const pressure = Math.floor(game.pressure);
+  updateScore();
   canvas.setAttribute('aria-label', `肠压 ${pressure}%`);
   fullness.setAttribute('aria-valuenow', String(Math.floor(game.fullness)));
   fill.style.width = `${game.fullness}%`;
@@ -146,7 +175,8 @@ function render(now: number): void {
   hold.disabled = game.phase !== 'playing';
   controls.lockHold(game.forced);
 
-  const nextStatus = game.forced ? '强制喷射，暂时无法夹紧' : game.feedback === 'hit' ? '怪物接住了，正在进食'
+  const nextStatus = game.forced ? '强制喷射，暂时无法夹紧' : game.handoffRemaining > 0 ? '换怪中'
+    : game.feedback === 'hit' ? '怪物接住了，正在进食'
     : game.feedback === 'miss' ? '怪物没接住' : game.pressure >= 90 ? '肠压过高，即将失控'
     : game.pressure >= 60 && game.held ? '夹紧中，肠压正在自动上升' : '';
   if (nextStatus && nextStatus !== announced) status.textContent = nextStatus;
@@ -172,7 +202,8 @@ mute.addEventListener('click', () => {
 retry.addEventListener('click', () => {
   stopFeedback();
   resetImpact();
-  game = createGame();
+  game = createGame(mode);
+  updateScore();
   wasForced = false;
   terminalElapsed = 0;
   accumulator = 0;

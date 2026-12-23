@@ -9,15 +9,17 @@ export const mobile = {
   hasTouch: true,
 };
 
-export const test = base.extend<{ game: Page }>({
-  game: async ({ page }, use) => {
+export const test = base.extend<{ game: Page; single: boolean }>({
+  single: [false, { option: true }],
+  game: async ({ page, single }, use) => {
+    const url = single ? `${entry}?mode=single` : entry;
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => {
-      const url = request.url();
-      if (url !== entry && /^(file|https?):/.test(url)) errors.push(`依赖外部资源：${url}`);
+      const resource = request.url();
+      if (resource !== url && /^(file|https?):/.test(resource)) errors.push(`依赖外部资源：${resource}`);
     });
-    await page.goto(entry);
+    await page.goto(url);
     await expect(page.locator('canvas#game-canvas')).toBeVisible();
     await use(page);
     expect(errors).toEqual([]);

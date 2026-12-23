@@ -3,6 +3,7 @@ import { assertNoScroll, mobile, test } from './offline';
 
 test.use({
   ...mobile,
+  single: true,
   // 在离线 fixture 导航前接管动画帧，按键和页面加载耗时不影响投喂节奏。
   page: async ({ page }, use) => {
     const start = Date.UTC(2026, 0, 1);

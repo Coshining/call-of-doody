@@ -10,10 +10,11 @@
   <body>
     <main aria-label="屎命召唤">
       <canvas id="game-canvas" width="342" height="480" role="img" aria-label="肠压 0%"></canvas>
+      <div id="score" aria-live="polite" aria-atomic="true" hidden>已喂饱<span><strong id="fed">0</strong> 只</span></div>
       <button id="mute" type="button" title="静音" aria-label="静音" aria-pressed="false"></button>
       <div class="deck">
         <div class="gauge">
-          <span>饱腹</span>
+          <span><span id="target"></span>饱腹</span>
           <div id="fullness" role="progressbar" aria-label="怪物饱腹度"
                aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div id="fill"></div>
@@ -30,7 +31,7 @@
       <div id="status" role="status" aria-atomic="true"></div>
       <section id="report" aria-labelledby="outcome" hidden>
         <div class="dispatch">
-          <h1>人类存亡战报</h1>
+          <h1 id="dispatch-title">人类存亡战报</h1>
           <p id="outcome" class="outcome"></p>
           <p id="reason"></p>
           <dl>

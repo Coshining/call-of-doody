@@ -131,7 +131,7 @@ function biteLines(c: Pen, strength: number): void {
 
 export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds = 0): void {
   const lost = g.phase === 'lost';
-  const won = g.phase === 'won';
+  const won = g.phase === 'won' || g.handoffRemaining > 0;
   const still = reducedMotion();
   const time = still ? 0 : t;
   // 同一步可能已经接食转为咀嚼，但只要失败，仍从张嘴姿态扑咬。
