@@ -4,6 +4,7 @@ import { playAudio, stopAudio, unlockAudio } from './ui/audio';
 import { bindControls } from './ui/controls';
 import { pulse, stopHaptics } from './ui/haptics';
 import { renderReport } from './ui/report/presenter';
+import { createRhythmView } from './ui/rhythm';
 import { Volume2, VolumeX, createElement } from 'lucide';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
@@ -23,6 +24,8 @@ const retry = document.querySelector<HTMLButtonElement>('#retry')!;
 const score = document.querySelector<HTMLElement>('#score')!;
 const fed = document.querySelector<HTMLElement>('#fed')!;
 const target = document.querySelector<HTMLElement>('#target')!;
+const rhythmToggle = document.querySelector<HTMLButtonElement>('#rhythm-toggle')!;
+const beat = document.querySelector<HTMLSpanElement>('#beat')!;
 
 const params = new URLSearchParams(location.search);
 const level = (() => {
@@ -31,6 +34,7 @@ const level = (() => {
 })();
 const mode: Mode = level ? 'single' : params.get('mode') === 'single' ? 'single' : 'endless';
 let game = createGame(mode, level?.id);
+const rhythm = createRhythmView(rhythmToggle, beat, Boolean(level));
 if (mode === 'endless') {
   document.title = '屎命召唤 · 人类最后的防线';
   text('#dispatch-title', '人类最后的防线');
@@ -99,10 +103,12 @@ function playPending(): void {
   }
 }
 
-function handleAction(action: Action): void {
+function handleAction(action: Action, occurredAt?: number): void {
   if (game.phase !== 'playing' || game.forced) return;
   const held = game.held;
-  act(game, action);
+  let multiplier = 1;
+  if (action === 'push' && held) multiplier = rhythm.pushMultiplier(occurredAt);
+  act(game, action, multiplier);
   if (action !== 'push' && held === game.held) return;
   impact(action, game);
   if (action === 'cancel') stopFeedback();
@@ -171,6 +177,7 @@ function render(now: number): void {
   wasForced = game.forced;
   playPending();
   paint();
+  rhythm.update(game.phase === 'playing');
 
   const pressure = Math.floor(game.pressure);
   updateScore();
@@ -210,6 +217,7 @@ retry.addEventListener('click', () => {
   stopFeedback();
   resetImpact();
   game = createGame(mode, level?.id);
+  rhythm.beginSession();
   updateScore();
   wasForced = false;
   terminalElapsed = 0;
@@ -230,11 +238,15 @@ function clearInputs(): void {
   hold.setAttribute('aria-pressed', 'false');
   previousTime = undefined;
   accumulator = 0;
+  rhythm.resetOnResume();
 }
 
 window.addEventListener('blur', clearInputs);
 window.addEventListener('pagehide', clearInputs);
 document.addEventListener('visibilitychange', clearInputs);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) clearInputs();
+});
 window.addEventListener('pointercancel', stopHaptics, true);
 window.addEventListener('pointerup', event => {
   if (!muted && game.phase === 'playing' && (event.target === push || event.target === hold)) void unlockAudio();

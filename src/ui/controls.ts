@@ -5,18 +5,18 @@ type Source = number | string;
 export function bindControls(
   push: HTMLButtonElement,
   hold: HTMLButtonElement,
-  send: (action: Action) => void,
+  send: (action: Action, occurredAt?: number) => void,
 ) {
   const pushing = new Set<Source>();
   const holding = new Set<Source>();
   const keyboardClicks = new Set<HTMLButtonElement>();
 
-  function down(source: Source, button: HTMLButtonElement): void {
+  function down(source: Source, button: HTMLButtonElement, occurredAt?: number): void {
     if (button.disabled || pushing.has(source) || holding.has(source)) return;
     if (button === push) {
       pushing.add(source);
       push.toggleAttribute('data-down', true);
-      send('push');
+      send('push', occurredAt);
     } else if (hold.getAttribute('aria-disabled') !== 'true') {
       holding.add(source);
       if (holding.size === 1) send('hold');
@@ -54,13 +54,13 @@ export function bindControls(
       } catch {
         // 触点已离开或宿主不支持捕获时，仍通过窗口收尾。
       }
-      down(event.pointerId, button);
+      down(event.pointerId, button, event.timeStamp);
     });
     button.addEventListener('lostpointercapture', event => up(event.pointerId, true));
     button.addEventListener('click', event => {
       // 屏幕阅读器的虚拟点击不产生 pointerdown，夹紧改为两次激活。
       if (event.detail !== 0 || keyboardClicks.delete(button)) return;
-      if (button === push) send('push');
+      if (button === push) send('push', performance.now());
       else if (holding.has('virtual')) up('virtual', false);
       else down('virtual', hold);
     });
@@ -80,7 +80,7 @@ export function bindControls(
       keyboardClicks.add(button);
     } else return;
     event.preventDefault();
-    if (!event.repeat) down(key, button);
+    if (!event.repeat) down(key, button, event.timeStamp);
   });
   window.addEventListener('keyup', event => {
     up(event.code, false);

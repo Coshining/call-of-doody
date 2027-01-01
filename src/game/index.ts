@@ -17,6 +17,11 @@ export { handoffDuration } from './endless';
 export { LEVELS, LEVEL_ORDER, getLevel } from './levels/definitions';
 export { nextRoundIsRush } from './levels/effects';
 export { summarize } from './statistics';
+export {
+  BEAT_INTERVAL_MS, BREATHING_BPM, COMBO_THRESHOLD, NORMAL_WINDOW_MS, RESUME_PROTECTION_MS,
+  STRONG_WINDOW_MS, beginRhythmSession, beatIndexAt, createRhythmState, judgePush, phaseAt,
+  comboFlashActive, resetRhythmOnResume, type BeatVerdict, type PushJudgement, type RhythmState,
+} from './rhythm';
 
 export function createGame(mode: Mode = 'single', levelId?: string): Game {
   const def = levelId ? getLevel(levelId) : undefined;
@@ -33,7 +38,7 @@ export function createGame(mode: Mode = 'single', levelId?: string): Game {
   };
 }
 
-export function act(game: Game, action: Action): void {
+export function act(game: Game, action: Action, pushMultiplier = 1): void {
   if (game.phase !== 'playing' || game.forced) return;
   if (action === 'cancel') {
     game.held = false;
@@ -63,7 +68,8 @@ export function act(game: Game, action: Action): void {
     recordSize(game, portion);
     return;
   }
-  game.pressure = Math.min(PARAMETERS.maxPressure, game.pressure + PARAMETERS.pushPressure);
+  const gain = Number.isFinite(pushMultiplier) && pushMultiplier > 0 ? pushMultiplier : 1;
+  game.pressure = Math.min(PARAMETERS.maxPressure, game.pressure + PARAMETERS.pushPressure * gain);
   game.peak = Math.max(game.peak, game.pressure);
   if (game.pressure >= PARAMETERS.maxPressure) forceEmit(game);
 }

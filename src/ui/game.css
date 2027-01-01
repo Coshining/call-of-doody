@@ -91,6 +91,45 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
 #mute:focus-visible { outline-offset: -9px; }
 #mute:active { color: var(--mint); }
 
+#rhythm-toggle {
+  position: absolute;
+  z-index: 1;
+  top: 1cqw;
+  right: calc(3cqw + max(42px, 12cqw));
+  width: max(38px, 10.5cqw);
+  aspect-ratio: 1;
+  font-size: 4.8cqw;
+  color: var(--mint);
+}
+
+#rhythm-toggle[aria-pressed="false"] { color: #6f6878; }
+#rhythm-toggle:focus-visible { outline-offset: -8px; }
+#rhythm-toggle:active { color: var(--gold); }
+#rhythm-toggle[hidden] { display: none; }
+
+#beat {
+  --beat: 0;
+  position: absolute;
+  z-index: 1;
+  top: 1.4cqw;
+  left: 1.6cqw;
+  width: max(22px, 6.5cqw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 0 .6cqw #14111e, 0 0 calc(var(--beat) * 3.5cqw + 1cqw) var(--mint);
+  opacity: calc(0.28 + var(--beat) * 0.72);
+  transform: scale(calc(0.68 + var(--beat) * 0.5));
+  pointer-events: none;
+}
+#beat[data-combo] {
+  background: var(--gold);
+  box-shadow: 0 0 0 .7cqw #14111e, 0 0 calc(2.5cqw + var(--beat) * 5cqw) var(--gold),
+              0 0 0 1.3cqw #ff4986;
+  transform: scale(calc(1.28 + var(--beat) * 0.42));
+}
+#beat[hidden] { display: none; }
+
 #score:not([hidden]) {
   position: absolute;
   top: 71.0526%;
