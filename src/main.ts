@@ -1,5 +1,5 @@
 import { draw, impact, resetImpact } from './art';
-import { act, createGame, step, summarize, type Action, type Mode } from './game';
+import { act, createGame, getLevel, step, summarize, type Action, type Mode } from './game';
 import { playAudio, stopAudio, unlockAudio } from './ui/audio';
 import { bindControls } from './ui/controls';
 import { pulse, stopHaptics } from './ui/haptics';
@@ -24,12 +24,23 @@ const score = document.querySelector<HTMLElement>('#score')!;
 const fed = document.querySelector<HTMLElement>('#fed')!;
 const target = document.querySelector<HTMLElement>('#target')!;
 
-const mode: Mode = new URLSearchParams(location.search).get('mode') === 'single' ? 'single' : 'endless';
-let game = createGame(mode);
+const params = new URLSearchParams(location.search);
+const level = (() => {
+  const id = params.get('level');
+  return id ? getLevel(id) : undefined;
+})();
+const mode: Mode = level ? 'single' : params.get('mode') === 'single' ? 'single' : 'endless';
+let game = createGame(mode, level?.id);
 if (mode === 'endless') {
   document.title = '屎命召唤 · 人类最后的防线';
   text('#dispatch-title', '人类最后的防线');
   score.hidden = false;
+} else if (level) {
+  document.title = `屎命召唤 · ${level.name}`;
+  text('#dispatch-title', `第 ${level.id} 关 · ${level.name}`);
+  const note = document.querySelector<HTMLElement>('#level-note')!;
+  note.textContent = level.description;
+  note.hidden = false;
 }
 let muted = false;
 let previousTime: number | undefined;
@@ -198,7 +209,7 @@ mute.addEventListener('click', () => {
 retry.addEventListener('click', () => {
   stopFeedback();
   resetImpact();
-  game = createGame(mode);
+  game = createGame(mode, level?.id);
   updateScore();
   wasForced = false;
   terminalElapsed = 0;

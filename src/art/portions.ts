@@ -26,6 +26,18 @@ export function lane(c: Pen, mouthY: number, time: number): void {
   c.restore();
 }
 
+/** 10：待落续段期间在出口下方提示一枚菇形标记。 */
+export function continuationMarker(c: Pen, elapsed: number): void {
+  const pulse = 0.7 + 0.3 * Math.sin(elapsed * 16);
+  c.save();
+  c.translate(171, outletY + 12);
+  c.globalAlpha *= pulse;
+  paint(c, 'M-6 3Q-6-5 0-5Q6-5 6 3Z', pink, 2.2);
+  c.fillStyle = paper;
+  c.fillRect(-1.6, 1, 3.2, 5);
+  c.restore();
+}
+
 function tailY(portion: Portion, elapsed: number): number {
   const { tail } = portion;
   if (tail === 'pellet') return fieldY(portion.top);

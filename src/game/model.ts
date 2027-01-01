@@ -1,6 +1,6 @@
 export type Phase = 'playing' | 'won' | 'lost';
 export type Mode = 'single' | 'endless';
-export type Mouth = 'open' | 'chew' | 'swallow';
+export type Mouth = 'open' | 'chew' | 'swallow' | 'pucker';
 export type Action = 'push' | 'hold' | 'release' | 'cancel';
 export type Sound = 'push' | 'rumble' | 'release' | 'swallow' | 'burst';
 export type Feedback = 'hit' | 'miss' | 'cut' | 'burst' | null;
@@ -22,8 +22,29 @@ export interface Portion {
   tail: 'pellet' | 'attached' | { detachedAt: number };
 }
 
+export interface PendingContinuation {
+  remaining: number;
+  width: number;
+  length: number;
+}
+
+export interface LevelRuntime {
+  /** 05：吞后原地晕眩，张嘴但不逼近。 */
+  stunRemaining: number;
+  /** 09：吞后抿嘴停步，结束前不接新份。 */
+  puckerRemaining: number;
+  /** 15：重张后的急爬剩余时间。 */
+  rushRemaining: number;
+  /** 15：当前轮次，从 0 开始；奇数轮为重张急爬。 */
+  round: number;
+  /** 10：待落下的延迟续段，只保留一份。 */
+  continuation: PendingContinuation | null;
+}
+
 export interface Game {
   mode: Mode;
+  levelId: string | null;
+  level: LevelRuntime;
   fed: number;
   lastFedAt: number | null;
   handoffRemaining: number;

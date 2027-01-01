@@ -95,7 +95,7 @@ function open(c: Pen, time: number, rush: number, snap: number): void {
   c.restore();
 }
 
-function eat(c: Pen, chew: number, swallow: number): void {
+function eat(c: Pen, chew: number, swallow: number, pucker: boolean): void {
   both(c, side => {
     c.translate(chew * side * 4, 0);
     paint(c, 'M26 18C53 10 65 60 35 58Q17 52 26 18Z', mint);
@@ -103,7 +103,10 @@ function eat(c: Pen, chew: number, swallow: number): void {
     line(c, 'M36 22L41 24', 4, light);
     if (swallow === 0) line(c, 'M119 26L126 35L120 43M127 24L132 30', 3);
   });
-  if (swallow > 0) {
+  if (pucker) {
+    line(c, 'M-20 10Q-8 4 0 11Q8 4 20 10', 5);
+    line(c, 'M-12 17Q0 21 12 17', 3);
+  } else if (swallow > 0) {
     oval(c, 0, 7, 10, 7, ink);
     const y = 24 + 44 * swallow;
     oval(c, 0, y, 22, 17, shade);
@@ -169,6 +172,6 @@ export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds =
   body(c, fullness);
   eyes(c, hungry, snap > 0 || (!hungry && g.feedback === 'miss'));
   if (hungry) open(c, time, rush, snap);
-  else eat(c, chew, swallow);
+  else eat(c, chew, swallow, !lost && g.mouth === 'pucker');
   c.restore();
 }

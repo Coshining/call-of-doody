@@ -213,6 +213,13 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
 #report[data-phase="lost"] h1 { text-shadow: .6cqw .6cqw #ff5544; }
 .dispatch p { margin: 3cqw 0 0; }
 .dispatch .outcome { font-size: 4.6cqw; font-weight: 900; }
+#level-note {
+  padding: 1.6cqw 2.4cqw;
+  background: #ffe58c;
+  border: .6cqw solid var(--ink);
+  font-size: 3.9cqw;
+  line-height: 1.28;
+}
 #report[data-mode="endless"] h1 { font-size: 8.7cqw; }
 #report[data-mode="endless"] .outcome {
   margin-top: 5cqw;
