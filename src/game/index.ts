@@ -1,15 +1,12 @@
 import { type Action, type Feedback, type Game, type Mode, PARAMETERS, type Portion } from './model';
 import { advanceHandoff, appetite, approachSpeed, chewTime, completeTarget } from './endless';
+import { recordSize } from './statistics';
 
 export type { Action, Feedback, Game, GameParameters, Mode, Mouth, Phase, Portion, Sound } from './model';
+export type { RunSummary } from './statistics';
 export { PARAMETERS } from './model';
 export { handoffDuration } from './endless';
-
-// 本次试验固定初始口距为 100 厘米，粗细沿用 215 逻辑像素的标尺，与渲染缩放无关。
-function recordSize(game: Game, portion: Portion): void {
-  game.longest = Math.max(game.longest, portion.length * 100);
-  game.widest = Math.max(game.widest, portion.width * 100 / 215);
-}
+export { summarize } from './statistics';
 
 export function createGame(mode: Mode = 'single'): Game {
   return {

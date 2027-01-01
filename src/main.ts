@@ -1,8 +1,9 @@
 import { draw, impact, resetImpact } from './art';
-import { act, createGame, step, type Action, type Mode } from './game';
+import { act, createGame, step, summarize, type Action, type Mode } from './game';
 import { playAudio, stopAudio, unlockAudio } from './ui/audio';
 import { bindControls } from './ui/controls';
 import { pulse, stopHaptics } from './ui/haptics';
+import { renderReport } from './ui/report/presenter';
 import { Volume2, VolumeX, createElement } from 'lucide';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
@@ -121,21 +122,16 @@ function updateScore(): void {
 }
 
 function finish(): void {
-  report.hidden = false;
-  report.dataset.phase = game.phase;
-  report.dataset.mode = mode;
-  if (mode === 'endless') {
-    resultTitle.textContent = `喂饱 ${game.fed} 只`;
-    text('#reason', `被咬了！第 ${game.fed + 1} 只饱腹 ${Math.floor(game.fullness)}%`);
-  } else {
-    resultTitle.textContent = game.phase === 'won' ? '任务成功' : '任务失败';
-    text('#reason', game.phase === 'won' ? '怪物吃饱了，地球保住了！' : '怪物没吃饱，你被咬了！');
-  }
-  text('#elapsed', `${game.elapsed.toFixed(1)} 秒`);
-  text('#longest', `${game.longest.toFixed(1)} 厘米`);
-  text('#widest', `${game.widest.toFixed(1)} 厘米`);
-  text('#peak', `${Math.floor(game.peak)}%`);
-  text('#accidents', `${game.accidents} 次`);
+  renderReport(summarize(game), {
+    report,
+    resultTitle,
+    reason: document.querySelector<HTMLElement>('#reason')!,
+    elapsed: document.querySelector<HTMLElement>('#elapsed')!,
+    longest: document.querySelector<HTMLElement>('#longest')!,
+    widest: document.querySelector<HTMLElement>('#widest')!,
+    peak: document.querySelector<HTMLElement>('#peak')!,
+    accidents: document.querySelector<HTMLElement>('#accidents')!,
+  });
   controls.cancel();
   hold.setAttribute('aria-pressed', 'false');
   push.disabled = true;
