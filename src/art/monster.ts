@@ -1,6 +1,7 @@
 import { PARAMETERS, type Game } from '../game';
 import { reducedMotion } from './impact';
 import { both, contour, gold, ink, line, mint, oval, paint, paper, type Pen } from './ink';
+import { performanceState } from './performance/state';
 
 const shade = '#2cbaa3';
 const deep = '#187e80';
@@ -26,7 +27,7 @@ function limbs(c: Pen, walk: number): void {
   });
 }
 
-function body(c: Pen, fullness: number): void {
+function body(c: Pen, fullness: number, stage = 0): void {
   const shape = `M-15 2.5H15C42 2.5 45 16 70 16C108 16 121 83 42 87Q0 92-42 87
     C-121 83-108 16-70 16C-45 16-42 2.5-15 2.5Z`;
   paint(c, shape, mint);
@@ -40,6 +41,10 @@ function body(c: Pen, fullness: number): void {
     oval(c, 79, 73, 3, 3, deep);
     line(c, 'M91 53L92 48', 3, light);
   });
+  if (stage >= 1) line(c, 'M-28 75Q0 61 28 75', 2, '#fff9d8b0');
+  if (stage >= 2) line(c, 'M-36 73Q0 55 36 73', 2, '#fff9d8b0');
+  if (stage >= 3) line(c, 'M-42 71Q0 49 42 71', 2, '#fff9d8b0');
+  if (stage >= 4) line(c, 'M-47 69Q0 43 47 69', 2, '#fff9d8b0');
   c.restore();
   line(c, shape, 5);
 }
@@ -147,6 +152,7 @@ function biteLines(c: Pen, strength: number): void {
 }
 
 export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds = 0): void {
+  const perf = performanceState(g);
   const lost = g.phase === 'lost';
   const still = reducedMotion();
   const time = still ? 0 : t;
@@ -169,9 +175,12 @@ export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds =
   c.scale(1 + fullness * 0.1 + squash + rush * 0.06 + snap * 0.18,
     1 - squash + walk * 0.023 + rush * 0.22 - snap * 0.32);
   limbs(c, walk);
-  body(c, fullness);
+  body(c, fullness, perf.bodyStage);
   eyes(c, hungry, snap > 0 || (!hungry && g.feedback === 'miss'));
   if (hungry) open(c, time, rush, snap);
   else eat(c, chew, swallow, !lost && g.mouth === 'pucker');
+  if (!lost && perf.monster === 'rushing') {
+    both(c, () => paint(c, 'M34 4L52-6M36 26L60 16', gold, 2.2));
+  }
   c.restore();
 }

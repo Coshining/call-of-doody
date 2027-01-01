@@ -4,6 +4,8 @@ import { battlefieldInk, recoil, reducedMotion } from './impact';
 import { contour, hazard, line, oval, paint, type Pen } from './ink';
 import { monster } from './monster';
 import { knockoutAge, knockoutBody, knockoutMarks } from './knockout';
+import { drawBrokenPencil, drawNapkin } from './performance/gags';
+import { performanceState } from './performance/state';
 import { continuationMarker, fieldY, lane, portions } from './portions';
 import { radio } from './radio';
 
@@ -45,6 +47,9 @@ function tactical(c: Pen, g: Game): void {
   else if (g.mouth === 'chew') {
     left = g.levelId === '15' ? (nextRoundIsRush(g) ? '咀嚼中 · 下轮急爬' : '咀嚼中 · 下轮慢嚼') : '怪物咀嚼中';
     leftColor = '#ffd450';
+  }
+  else if (g.levelId === '15' && g.level.rushRemaining > 0 && g.mouth === 'open') {
+    left = '急爬逼近'; leftColor = '#ff6655';
   }
   else if (g.mouth === 'swallow') { left = '吞咽中'; leftColor = '#ffd450'; }
   else if (g.distance <= 0.12) { left = '嘴已贴近出口'; leftColor = '#ff6655'; }
@@ -88,23 +93,35 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   c.lineJoin = 'round';
   c.lineCap = 'round';
   const age = knockoutAge(g, endSeconds);
+  const perf = performanceState(g);
   const leaving = g.handoffRemaining > 0 || g.phase === 'won';
   const mouthY = fieldY(g.distance);
   c.save();
   c.clip(contour('M0 120H342V420H0Z'));
   recoil(c, g);
-  city(c);
+  if (perf.rotateVictory) {
+    c.save();
+    c.translate(171, 240);
+    c.rotate(-0.12);
+    c.translate(-171, -240);
+    city(c);
+    c.restore();
+  } else {
+    city(c);
+  }
   battlefieldInk(c, g);
   outlet(c, g);
   if (g.phase === 'playing' && !leaving) lane(c, mouthY, t);
   if (g.phase === 'playing' && g.level.continuation) continuationMarker(c, t);
   if (leaving && age !== null) knockoutBody(c, mouthY, age);
   else monster(c, g, t, mouthY, endSeconds);
+  if (perf.napkin) drawNapkin(c, mouthY);
   if (g.phase === 'playing') portions(c, g, t, leaving ? fieldY(1) : mouthY);
   if (age !== null) knockoutMarks(c, age);
   c.restore();
   hazard(c, 420);
   radio(c, g, t);
+  if (perf.pencilBroken) drawBrokenPencil(c);
   tactical(c, g);
 
   c.restore();
