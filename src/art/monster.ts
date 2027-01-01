@@ -95,7 +95,7 @@ function open(c: Pen, time: number, rush: number, snap: number): void {
   c.restore();
 }
 
-function eat(c: Pen, chew: number, swallow: number, won: boolean): void {
+function eat(c: Pen, chew: number, swallow: number): void {
   both(c, side => {
     c.translate(chew * side * 4, 0);
     paint(c, 'M26 18C53 10 65 60 35 58Q17 52 26 18Z', mint);
@@ -103,9 +103,7 @@ function eat(c: Pen, chew: number, swallow: number, won: boolean): void {
     line(c, 'M36 22L41 24', 4, light);
     if (swallow === 0) line(c, 'M119 26L126 35L120 43M127 24L132 30', 3);
   });
-  if (won) {
-    paint(c, 'M-25 10Q0-6 25 10Q0 56-25 10Z', '#fa5266', 4);
-  } else if (swallow > 0) {
+  if (swallow > 0) {
     oval(c, 0, 7, 10, 7, ink);
     const y = 24 + 44 * swallow;
     oval(c, 0, y, 22, 17, shade);
@@ -117,6 +115,22 @@ function eat(c: Pen, chew: number, swallow: number, won: boolean): void {
     line(c, 'M-24 11Q-7 6 0 14Q9 6 24 11', 4);
     line(c, 'M-7 22Q0 26 7 22', 2.5);
   }
+}
+
+/** 怪物吃撑定格：保留原本的角、四肢与肚皮，嘴仍是轮廓最高点。 */
+export function stuffed(c: Pen): void {
+  limbs(c, 0);
+  body(c, 1);
+  both(c, () => {
+    oval(c, 70, 38, 23, 22, paper, 4);
+    line(c, 'M60 28L80 48M80 28L60 48', 7);
+    oval(c, 65, 66, 12, 4, '#ff8975');
+  });
+  paint(c, 'M-37 16Q-26 0 0 3Q26 0 37 16Q33 41 0 39Q-32 40-37 16Z', '#451934', 5);
+  paint(c, 'M-24 8L-11 6L-16 20ZM24 8L11 6L16 20Z', paper, 2);
+  paint(c, 'M-16 32Q0 19 18 31C35 47 28 72 8 68Q-3 66 0 48Q1 35-16 32Z', '#ff526e', 4);
+  line(c, 'M7 32Q17 40 14 51', 3, '#ad344e');
+  line(c, 'M8 60L12 61', 3, paper);
 }
 
 function biteLines(c: Pen, strength: number): void {
@@ -131,26 +145,23 @@ function biteLines(c: Pen, strength: number): void {
 
 export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds = 0): void {
   const lost = g.phase === 'lost';
-  const won = g.phase === 'won' || g.handoffRemaining > 0;
   const still = reducedMotion();
   const time = still ? 0 : t;
   // 同一步可能已经接食转为咀嚼，但只要失败，仍从张嘴姿态扑咬。
-  const hungry = lost || (!won && g.mouth === 'open');
+  const hungry = lost || g.mouth === 'open';
   const chew = !lost && g.mouth === 'chew' ? Math.sin(time * 15) : 0;
   const swallow = !lost && g.mouth === 'swallow' ? 1 - g.mouthRemaining / PARAMETERS.swallowDuration : 0;
   const squash = 0.025 * chew + 0.08 * Math.sin(swallow * Math.PI);
   const fullness = g.fullness / 100;
   const elapsed = Number.isFinite(endSeconds) ? Math.max(0, Math.min(0.55, endSeconds)) : 0;
-  const exit = won && !still ? elapsed / 0.55 : 0;
   const attack = lost ? elapsed : 0;
   const rush = lost && still ? 1 : 1 - (1 - Math.min(1, attack / 0.16)) ** 2;
   const snap = lost && still ? 1 : Math.min(1, Math.max(0, (attack - 0.16) / 0.08));
   const walk = hungry ? Math.sin(time * 6) * (1 - rush) : 0;
   const lift = still ? 0 : rush * 52;
   c.save();
-  c.translate(171 + Math.sin(exit * Math.PI) * 18, mouthY + exit * 153 - lift);
+  c.translate(171, mouthY - lift);
   if (rush > 0 && !still) biteLines(c, rush * Math.min(1, (0.55 - elapsed) / 0.24));
-  c.rotate(exit * 0.16);
   // 开局嘴下只有 96px：脚底含描边和迈步最多 93px，纵向拉伸不超过 1.025。
   c.scale(1 + fullness * 0.1 + squash + rush * 0.06 + snap * 0.18,
     1 - squash + walk * 0.023 + rush * 0.22 - snap * 0.32);
@@ -158,6 +169,6 @@ export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds =
   body(c, fullness);
   eyes(c, hungry, snap > 0 || (!hungry && g.feedback === 'miss'));
   if (hungry) open(c, time, rush, snap);
-  else eat(c, chew, swallow, won);
+  else eat(c, chew, swallow);
   c.restore();
 }

@@ -1,8 +1,9 @@
-import { handoffDuration, PARAMETERS, type Game } from '../game';
+import { PARAMETERS, type Game } from '../game';
 import { city } from './city';
 import { battlefieldInk, recoil, reducedMotion } from './impact';
 import { contour, hazard, line, oval, paint, type Pen } from './ink';
 import { monster } from './monster';
+import { knockoutAge, knockoutBody, knockoutMarks } from './knockout';
 import { fieldY, lane, portions } from './portions';
 import { radio } from './radio';
 
@@ -36,7 +37,7 @@ function tactical(c: Pen, g: Game): void {
   let leftColor = '#fff8dd';
   if (g.phase === 'won') { left = '任务成功'; leftColor = '#77efd0'; }
   else if (g.phase === 'lost') { left = '设施遇袭'; leftColor = '#ff6655'; }
-  else if (g.handoffRemaining > 0) { left = '嗝！下一只'; leftColor = '#ffd450'; }
+  else if (g.handoffRemaining > 0) { left = '怪物已击败'; leftColor = '#ffd450'; }
   else if (g.feedback === 'hit') { left = '成功接食'; leftColor = '#77efd0'; }
   else if (g.feedback === 'miss') { left = '未能接住'; leftColor = '#ff6655'; }
   else if (g.mouth === 'chew') { left = '怪物咀嚼中'; leftColor = '#ffd450'; }
@@ -81,9 +82,9 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   c.fillRect(0, 0, 342, 480);
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  const leaving = g.handoffRemaining > 0;
-  const exit = leaving && !reducedMotion() ? 1 - g.handoffRemaining / handoffDuration : 0;
-  const mouthY = fieldY(g.distance) + exit ** 2 * 235;
+  const age = knockoutAge(g, endSeconds);
+  const leaving = g.handoffRemaining > 0 || g.phase === 'won';
+  const mouthY = fieldY(g.distance);
   c.save();
   c.clip(contour('M0 120H342V420H0Z'));
   recoil(c, g);
@@ -91,8 +92,10 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   battlefieldInk(c, g);
   outlet(c, g);
   if (g.phase === 'playing' && !leaving) lane(c, mouthY, t);
-  monster(c, g, t, mouthY, endSeconds);
-  if (g.phase === 'playing') portions(c, g, t, mouthY);
+  if (leaving && age !== null) knockoutBody(c, mouthY, age);
+  else monster(c, g, t, mouthY, endSeconds);
+  if (g.phase === 'playing') portions(c, g, t, leaving ? fieldY(1) : mouthY);
+  if (age !== null) knockoutMarks(c, age);
   c.restore();
   hazard(c, 420);
   radio(c, g, t);

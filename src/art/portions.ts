@@ -140,6 +140,7 @@ export function portions(c: Pen, g: Game, time: number, mouthY: number): void {
   c.clip(lane);
   for (const portion of g.portions) {
     if (portion.length <= 0) continue;
+    if (g.handoffRemaining && portion.contact !== 'falling') continue;
     let top = tailY(portion, g.elapsed);
     let bottom = fieldY(portion.bottom);
     if (portion.tail !== 'pellet' && portion.contact === 'hit') {

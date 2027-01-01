@@ -25,6 +25,7 @@ export interface Portion {
 export interface Game {
   mode: Mode;
   fed: number;
+  lastFedAt: number | null;
   handoffRemaining: number;
   phase: Phase;
   pressure: number;

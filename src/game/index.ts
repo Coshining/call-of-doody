@@ -13,7 +13,7 @@ function recordSize(game: Game, portion: Portion): void {
 
 export function createGame(mode: Mode = 'single'): Game {
   return {
-    mode, fed: 0, handoffRemaining: 0,
+    mode, fed: 0, lastFedAt: null, handoffRemaining: 0,
     phase: 'playing', pressure: 0, held: false, forced: false, mouth: 'open',
     fullness: 0, distance: 1, elapsed: 0, longest: 0, widest: 0, peak: 0, accidents: 0,
     portions: [], sounds: [], feedback: null, effort: 0, relief: 0,

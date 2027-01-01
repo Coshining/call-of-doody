@@ -22,6 +22,7 @@ export function completeTarget(game: Game): void {
     return;
   }
   game.fed++;
+  game.lastFedAt = game.elapsed;
   game.handoffRemaining = handoffDuration;
   game.mouth = 'chew';
   game.mouthRemaining = 0;
