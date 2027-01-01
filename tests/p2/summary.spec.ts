@@ -15,6 +15,7 @@ test('结算快照冻结当前字段且不随后续状态变化', () => {
 
   expect(summary).toEqual({
     mode: 'single',
+    levelId: null,
     phase: 'won',
     fed: 0,
     fullness: 66,
@@ -22,6 +23,7 @@ test('结算快照冻结当前字段且不随后续状态变化', () => {
     longest: 123.4,
     widest: 9.8,
     peak: 87,
+    bestActiveRelease: 0,
     accidents: 2,
   });
 

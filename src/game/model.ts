@@ -61,6 +61,8 @@ export interface Game {
   longest: number;
   widest: number;
   peak: number;
+  /** 主动释放（非强喷）时达到的最高肠压，用于极限主动释放纪录。 */
+  bestActiveRelease: number;
   accidents: number;
   portions: Portion[];
   sounds: Sound[];

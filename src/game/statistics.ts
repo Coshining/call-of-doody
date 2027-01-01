@@ -6,6 +6,7 @@ const widthScale = 215;
 
 export interface RunSummary {
   mode: Mode;
+  levelId: string | null;
   phase: Phase;
   fed: number;
   fullness: number;
@@ -13,6 +14,7 @@ export interface RunSummary {
   longest: number;
   widest: number;
   peak: number;
+  bestActiveRelease: number;
   accidents: number;
 }
 
@@ -24,6 +26,7 @@ export function recordSize(game: Game, portion: Portion): void {
 export function summarize(game: Game): RunSummary {
   return {
     mode: game.mode,
+    levelId: game.levelId,
     phase: game.phase,
     fed: game.fed,
     fullness: Math.floor(game.fullness),
@@ -31,6 +34,7 @@ export function summarize(game: Game): RunSummary {
     longest: game.longest,
     widest: game.widest,
     peak: Math.floor(game.peak),
+    bestActiveRelease: Math.floor(game.bestActiveRelease),
     accidents: game.accidents,
   };
 }

@@ -1,5 +1,8 @@
 import { draw, impact, resetImpact } from './art';
-import { act, createGame, getLevel, step, summarize, type Action, type Mode } from './game';
+import {
+  act, createGame, getLevel, step, summarize, type Action, type Mode,
+} from './game';
+import { createRecordSession } from './records/session';
 import { playAudio, stopAudio, unlockAudio } from './ui/audio';
 import { bindControls } from './ui/controls';
 import { pulse, stopHaptics } from './ui/haptics';
@@ -21,6 +24,8 @@ const status = document.querySelector<HTMLElement>('#status')!;
 const report = document.querySelector<HTMLElement>('#report')!;
 const resultTitle = document.querySelector<HTMLElement>('#outcome')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
+const personalBest = document.querySelector<HTMLElement>('#personal-best')!;
+const share = document.querySelector<HTMLButtonElement>('#share-report')!;
 const score = document.querySelector<HTMLElement>('#score')!;
 const fed = document.querySelector<HTMLElement>('#fed')!;
 const target = document.querySelector<HTMLElement>('#target')!;
@@ -54,6 +59,7 @@ let wasForced = false;
 let terminalElapsed = 0;
 const fixedStep = 1 / 120;
 const terminalHold = 0.55;
+const records = createRecordSession();
 
 function paint(): void {
   draw(context, game, game.elapsed, terminalElapsed);
@@ -139,7 +145,8 @@ function updateScore(): void {
 }
 
 function finish(): void {
-  renderReport(summarize(game), {
+  const summary = summarize(game);
+  renderReport(summary, {
     report,
     resultTitle,
     reason: document.querySelector<HTMLElement>('#reason')!,
@@ -149,6 +156,7 @@ function finish(): void {
     peak: document.querySelector<HTMLElement>('#peak')!,
     accidents: document.querySelector<HTMLElement>('#accidents')!,
   });
+  records.render(summary, personalBest, share);
   controls.cancel();
   hold.setAttribute('aria-pressed', 'false');
   push.disabled = true;
@@ -225,10 +233,17 @@ retry.addEventListener('click', () => {
   announced = '';
   previousTime = undefined;
   report.hidden = true;
+  personalBest.hidden = true;
+  share.hidden = true;
+  records.reset();
   push.disabled = false;
   hold.disabled = false;
   controls.cancel();
   requestAnimationFrame(render);
+});
+
+share.addEventListener('click', () => {
+  records.share();
 });
 
 function clearInputs(): void {

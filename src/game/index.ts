@@ -31,7 +31,8 @@ export function createGame(mode: Mode = 'single', levelId?: string): Game {
     mode, levelId: def ? def.id : null, level: emptyLevelRuntime(),
     fed: 0, lastFedAt: null, handoffRemaining: 0,
     phase: 'playing', pressure: 0, held: false, forced: false, mouth: 'open',
-    fullness: 0, distance: def?.initialDistance ?? 1, elapsed: 0, longest: 0, widest: 0, peak: 0, accidents: 0,
+    fullness: 0, distance: def?.initialDistance ?? 1, elapsed: 0, longest: 0, widest: 0, peak: 0,
+    bestActiveRelease: 0, accidents: 0,
     portions: [], sounds: [], feedback: null, effort: 0, relief: 0,
     emissionPressure: 0, emissionPortion: null, emissionRemaining: 0, rumbleRemaining: 0,
     mouthRemaining: 0, feedbackRemaining: 0,
@@ -234,7 +235,10 @@ function emit(game: Game, forced: boolean): void {
     game.held = false;
     game.accidents += 1;
     setFeedback(game, 'burst');
-  } else game.relief = 1;
+  } else {
+    game.bestActiveRelease = Math.max(game.bestActiveRelease, pressure);
+    game.relief = 1;
+  }
 }
 
 function makePortion(pressure: number, forced: boolean, speedMultiplier: number): Portion {

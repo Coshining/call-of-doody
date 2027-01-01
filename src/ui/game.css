@@ -259,6 +259,15 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
   font-size: 3.9cqw;
   line-height: 1.28;
 }
+#personal-best {
+  margin-top: 4cqw;
+  padding: 2.4cqw;
+  border: .6cqw dashed #877762;
+  font-size: 3.8cqw;
+  line-height: 1.35;
+  text-align: left;
+}
+#personal-best[hidden] { display: none; }
 #report[data-mode="endless"] h1 { font-size: 8.7cqw; }
 #report[data-mode="endless"] .outcome {
   margin-top: 5cqw;
@@ -279,4 +288,11 @@ dl {
 }
 dd { text-align: right; margin: 0; }
 #retry { width: 100%; height: 16cqw; font-size: 6cqw; }
+#share-report {
+  width: 100%;
+  height: 11cqw;
+  margin-top: 3cqw;
+  font-size: 4.4cqw;
+}
+#share-report[hidden] { display: none; }
 #retry:focus-visible { outline-color: var(--ink); outline-offset: 2cqw; }
