@@ -14,8 +14,34 @@
       <button id="mute" type="button" title="静音" aria-label="静音" aria-pressed="false"></button>
       <button id="rhythm-toggle" type="button" title="关闭节奏奖励" aria-label="关闭节奏奖励" aria-pressed="true" hidden></button>
       <span id="beat" aria-hidden="true" hidden></span>
+      <section id="level-menu-panel" role="dialog" aria-modal="true" aria-labelledby="level-menu-title" hidden>
+        <div class="level-menu-card">
+          <header class="level-menu-header">
+            <h2 id="level-menu-title">选择关卡</h2>
+            <button id="level-menu-close" type="button" aria-label="关闭选关"></button>
+          </header>
+          <div id="level-menu-options" class="level-menu-options"></div>
+          <div class="level-menu-modes">
+            <button id="mode-endless" class="mode-option" type="button">P1 无尽</button>
+            <button id="mode-single" class="mode-option" type="button">P0 单关</button>
+          </div>
+        </div>
+      </section>
+      <section id="level-intro" aria-labelledby="level-intro-title" hidden>
+        <div class="level-intro-card">
+          <p id="level-intro-id" class="level-intro-id"></p>
+          <h1 id="level-intro-title"></h1>
+          <p id="level-intro-goal" class="level-intro-goal">目标：被咬前喂饱</p>
+          <p id="level-intro-note" class="level-intro-note"></p>
+          <button id="level-intro-start" class="key" type="button">开始</button>
+        </div>
+      </section>
       <div class="deck">
         <div class="gauge">
+          <button id="level-menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="level-menu-panel" title="选择关卡" aria-label="选择关卡">
+            <span id="level-menu-icon" aria-hidden="true"></span>
+            <span id="level-menu-label">选关</span>
+          </button>
           <span><span id="target"></span>饱腹</span>
           <div id="fullness" role="progressbar" aria-label="怪物饱腹度"
                aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">

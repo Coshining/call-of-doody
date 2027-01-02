@@ -6,6 +6,7 @@ import { createRecordSession } from './records/session';
 import { playAudio, stopAudio, unlockAudio } from './ui/audio';
 import { bindControls } from './ui/controls';
 import { pulse, stopHaptics } from './ui/haptics';
+import { createLevelEntry } from './ui/level';
 import { renderReport } from './ui/report/presenter';
 import { createRhythmView } from './ui/rhythm';
 import { Volume2, VolumeX, createElement } from 'lucide';
@@ -60,6 +61,7 @@ let terminalElapsed = 0;
 const fixedStep = 1 / 120;
 const terminalHold = 0.55;
 const records = createRecordSession();
+const levelEntryView = createLevelEntry(mode, level);
 
 function paint(): void {
   draw(context, game, game.elapsed, terminalElapsed);
@@ -125,7 +127,12 @@ function handleAction(action: Action, occurredAt?: number): void {
   playPending();
 }
 
-const controls = bindControls(push, hold, handleAction);
+function sendAction(action: Action, occurredAt?: number): void {
+  if (action === 'push' || action === 'hold') levelEntryView.dismissIntro();
+  handleAction(action, occurredAt);
+}
+
+const controls = bindControls(push, hold, sendAction);
 
 function text(selector: string, value: string): void {
   document.querySelector<HTMLElement>(selector)!.textContent = value;
@@ -168,7 +175,7 @@ function render(now: number): void {
   const delta = previousTime === undefined ? 0 : Math.min((now - previousTime) / 1000, 0.05);
   previousTime = now;
   if (document.hidden) accumulator = 0;
-  else if (game.phase === 'playing') {
+  else if (game.phase === 'playing' && !levelEntryView.introOpen) {
     accumulator += delta;
     while (accumulator >= fixedStep && game.phase === 'playing') {
       step(game, fixedStep);
@@ -226,6 +233,8 @@ retry.addEventListener('click', () => {
   resetImpact();
   game = createGame(mode, level?.id);
   rhythm.beginSession();
+  levelEntryView.closeMenu();
+  levelEntryView.showIntro(level);
   updateScore();
   wasForced = false;
   terminalElapsed = 0;
@@ -270,4 +279,5 @@ window.addEventListener('pointerup', event => {
 icon();
 watchDensity();
 new ResizeObserver(fitCanvas).observe(canvas);
+levelEntryView.showIntro(level);
 requestAnimationFrame(render);
