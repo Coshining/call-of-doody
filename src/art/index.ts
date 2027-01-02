@@ -2,6 +2,7 @@ import { nextRoundIsRush, PARAMETERS, type Game } from '../game';
 import { city } from './city';
 import { battlefieldInk, recoil, reducedMotion } from './impact';
 import { contour, hazard, line, oval, paint, type Pen } from './ink';
+import { drawLevelScene } from './levels/scene';
 import { monster } from './monster';
 import { knockoutAge, knockoutBody, knockoutMarks } from './knockout';
 import { drawBrokenPencil } from './performance/gags';
@@ -111,6 +112,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   }
   battlefieldInk(c, g);
   outlet(c, g);
+  drawLevelScene(c, t, perf);
   if (g.phase === 'playing' && !leaving) lane(c, mouthY, t, perf.speedBoost);
   if (perf.continuationPending) continuationMarker(c, g);
   if (leaving && age !== null) knockoutBody(c, mouthY, age);

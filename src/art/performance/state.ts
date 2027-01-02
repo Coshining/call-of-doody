@@ -5,6 +5,7 @@ export type PlayerExpression = 'ready' | 'straining' | 'critical' | 'releasing' 
 export type MonsterMood = 'open' | 'chew' | 'swallow' | 'pucker' | 'stunned' | 'rushing';
 export type BodyStage = 0 | 1 | 2 | 3 | 4;
 export type BossPattern = 'calm' | 'rush' | 'none';
+export type LevelLook = 'plain' | 'bench' | 'trench' | 'rainbow' | 'glutton' | 'clean-freak' | 'mushroom' | 'abyss';
 
 export interface PerformanceState {
   player: PlayerExpression;
@@ -20,6 +21,7 @@ export interface PerformanceState {
   tears: boolean;
   continuationPending: boolean;
   bossPattern: BossPattern;
+  levelLook: LevelLook;
 }
 
 interface History {
@@ -69,6 +71,27 @@ function bossPattern(game: Game): BossPattern {
   return game.level.rushRemaining > 0 ? 'rush' : 'calm';
 }
 
+export function levelLook(game: Game): LevelLook {
+  switch (game.levelId) {
+    case '02':
+      return 'bench';
+    case '03':
+      return 'trench';
+    case '05':
+      return 'rainbow';
+    case '06':
+      return 'glutton';
+    case '09':
+      return 'clean-freak';
+    case '10':
+      return 'mushroom';
+    case '15':
+      return 'abyss';
+    default:
+      return 'plain';
+  }
+}
+
 function bodyStage(fullness: number): BodyStage {
   if (fullness >= 95) return 4;
   if (fullness >= 75) return 3;
@@ -97,5 +120,6 @@ export function performanceState(game: Game, reduced = reducedMotion()): Perform
     tears: game.levelId === '09' && game.phase === 'playing' && game.mouth === 'pucker',
     continuationPending: game.levelId === '10' && game.phase === 'playing' && game.level.continuation !== null,
     bossPattern: bossPattern(game),
+    levelLook: levelLook(game),
   };
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createGame, type Game } from '../../src/game';
-import { isThickPortion, performanceState } from '../../src/art/performance/state';
+import { isThickPortion, levelLook, performanceState, type LevelLook } from '../../src/art/performance/state';
 
 function gameWith(levelId?: string, patch?: Partial<Game>): Game {
   const game = createGame('single', levelId);
@@ -53,6 +53,25 @@ test('01 首次有效接食后出现餐巾，03 首次夹断后铅笔断裂', ()
 test('05 胜利时在非减少动态下触发背景旋转', () => {
   expect(performanceState(gameWith('05', { phase: 'won' })).rotateVictory).toBe(true);
   expect(performanceState(gameWith('05', { phase: 'won' }), true).rotateVictory).toBe(false);
+});
+
+test('P2 关卡映射到专属物件与造型，P0/P1 保持普通怪', () => {
+  const mappings: Array<[string, LevelLook]> = [
+    ['02', 'bench'],
+    ['03', 'trench'],
+    ['05', 'rainbow'],
+    ['06', 'glutton'],
+    ['09', 'clean-freak'],
+    ['10', 'mushroom'],
+    ['15', 'abyss'],
+  ];
+  for (const [levelId, look] of mappings) {
+    expect(levelLook(gameWith(levelId))).toBe(look);
+    expect(performanceState(gameWith(levelId)).levelLook).toBe(look);
+  }
+  expect(levelLook(gameWith())).toBe('plain');
+  expect(performanceState(gameWith()).levelLook).toBe('plain');
+  expect(levelLook(gameWith('01'))).toBe('plain');
 });
 
 test('02 高速提示与 06 粗大收益标记按关卡和产物阈值派生', () => {

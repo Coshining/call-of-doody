@@ -1,8 +1,9 @@
 import { PARAMETERS, type Game } from '../game';
 import { reducedMotion } from './impact';
 import { both, contour, gold, ink, line, mint, oval, paint, paper, type Pen } from './ink';
+import { drawLevelBody, drawLevelMonster, levelBodyWidth } from './levels/monster';
 import { drawBossPattern, drawNapkin, drawStun, drawTears } from './performance/gags';
-import { performanceState } from './performance/state';
+import { performanceState, type LevelLook } from './performance/state';
 
 const shade = '#2cbaa3';
 const deep = '#187e80';
@@ -28,9 +29,11 @@ function limbs(c: Pen, walk: number): void {
   });
 }
 
-function body(c: Pen, fullness: number, stage = 0): void {
+function body(c: Pen, fullness: number, stage = 0, look: LevelLook = 'plain', thickReward = false): void {
   const shape = `M-15 2.5H15C42 2.5 45 16 70 16C108 16 121 83 42 87Q0 92-42 87
     C-121 83-108 16-70 16C-45 16-42 2.5-15 2.5Z`;
+  c.save();
+  c.scale(levelBodyWidth(look), 1);
   paint(c, shape, mint);
   c.save();
   c.clip(contour(shape));
@@ -46,8 +49,10 @@ function body(c: Pen, fullness: number, stage = 0): void {
   if (stage >= 2) line(c, 'M-36 73Q0 55 36 73', 2, '#fff9d8b0');
   if (stage >= 3) line(c, 'M-42 71Q0 49 42 71', 2, '#fff9d8b0');
   if (stage >= 4) line(c, 'M-47 69Q0 43 47 69', 2, '#fff9d8b0');
+  drawLevelBody(c, look, thickReward);
   c.restore();
   line(c, shape, 5);
+  c.restore();
 }
 
 function eyes(c: Pen, hungry: boolean, squint: boolean): void {
@@ -176,11 +181,12 @@ export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds =
   c.scale(1 + fullness * 0.1 + squash + rush * 0.06 + snap * 0.18,
     1 - squash + walk * 0.023 + rush * 0.22 - snap * 0.32);
   limbs(c, walk);
-  body(c, fullness, perf.bodyStage);
+  body(c, fullness, perf.bodyStage, perf.levelLook, perf.thickReward);
   if (perf.bossPattern !== 'none') drawBossPattern(c, perf.bossPattern);
   eyes(c, hungry, snap > 0 || (!hungry && g.feedback === 'miss'));
   if (hungry) open(c, time, rush, snap);
   else eat(c, chew, swallow, !lost && g.mouth === 'pucker');
+  drawLevelMonster(c, perf, time, !lost && g.mouth === 'pucker');
   if (perf.stunMarkers) drawStun(c);
   if (perf.tears) drawTears(c);
   if (perf.napkin) drawNapkin(c);
