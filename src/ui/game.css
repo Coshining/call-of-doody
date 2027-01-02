@@ -273,6 +273,14 @@ button svg { pointer-events: none; stroke-width: 3; width: 1.05em; height: 1.05e
   transform: rotate(-2deg);
   text-shadow: .5cqw .5cqw var(--gold);
 }
+#level-preview {
+  display: block;
+  width: min(100%, 280px);
+  height: auto;
+  margin: 3cqw auto 0;
+  background: var(--paper);
+  border: .6cqw solid var(--ink);
+}
 .level-intro-goal {
   margin: 3cqw 0 0;
   font-size: 4.8cqw;

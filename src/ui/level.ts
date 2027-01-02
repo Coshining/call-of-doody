@@ -1,5 +1,6 @@
 import { LEVEL_ORDER, LEVELS, type LevelDefinition, type Mode } from '../game';
 import { Map as MapIcon, X, createElement } from 'lucide';
+import { createLevelPreview } from './level-preview';
 
 export interface LevelEntryView {
   readonly introOpen: boolean;
@@ -30,6 +31,8 @@ export function createLevelEntry(mode: Mode, level: LevelDefinition | undefined)
   const introTitle = document.querySelector<HTMLElement>('#level-intro-title')!;
   const introNote = document.querySelector<HTMLElement>('#level-intro-note')!;
   const introStart = document.querySelector<HTMLButtonElement>('#level-intro-start')!;
+  const previewCanvas = document.querySelector<HTMLCanvasElement>('#level-preview')!;
+  const preview = createLevelPreview(previewCanvas);
   let introOpen = false;
 
   entryIcon.replaceChildren(createElement(MapIcon));
@@ -87,17 +90,22 @@ export function createLevelEntry(mode: Mode, level: LevelDefinition | undefined)
   }
 
   function showIntro(currentLevel: LevelDefinition | undefined): void {
-    if (!currentLevel) return;
+    if (!currentLevel) {
+      preview.stop();
+      return;
+    }
     introId.textContent = `第 ${currentLevel.id} 关`;
     introTitle.textContent = currentLevel.name;
     introNote.textContent = currentLevel.description;
     intro.hidden = false;
     introOpen = true;
+    preview.start(currentLevel.id);
     introStart.focus({ preventScroll: true });
   }
 
   function dismissIntro(): void {
     if (!introOpen) return;
+    preview.stop();
     introOpen = false;
     intro.hidden = true;
   }
