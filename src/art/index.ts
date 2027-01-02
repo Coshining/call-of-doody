@@ -4,7 +4,7 @@ import { battlefieldInk, recoil, reducedMotion } from './impact';
 import { contour, hazard, line, oval, paint, type Pen } from './ink';
 import { monster } from './monster';
 import { knockoutAge, knockoutBody, knockoutMarks } from './knockout';
-import { drawBrokenPencil, drawNapkin } from './performance/gags';
+import { drawBrokenPencil } from './performance/gags';
 import { performanceState } from './performance/state';
 import { continuationMarker, fieldY, lane, portions } from './portions';
 import { radio } from './radio';
@@ -115,7 +115,6 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   if (perf.continuationPending) continuationMarker(c, g);
   if (leaving && age !== null) knockoutBody(c, mouthY, age);
   else monster(c, g, t, mouthY, endSeconds);
-  if (perf.napkin) drawNapkin(c, mouthY);
   if (g.phase === 'playing') portions(c, g, t, leaving ? fieldY(1) : mouthY);
   if (age !== null) knockoutMarks(c, age);
   c.restore();

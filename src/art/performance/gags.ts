@@ -15,25 +15,34 @@ function star(c: Pen, x: number, y: number, radius: number, color: string): void
   paint(c, path, color, 1.6);
 }
 
-/** 01 首次吞下后，怪物胸前多出餐巾。嘴仍保留在轮廓最高点。 */
-export function drawNapkin(c: Pen, mouthY: number): void {
+/** 01 首次吞下后，餐巾挂在右侧胸腹，避开张嘴轮廓和中央接食点。 */
+export function drawNapkin(c: Pen): void {
   c.save();
-  c.translate(171, mouthY + 24);
-  paint(c, 'M-13 0Q0-7 13 0L9 25H-9Z', paper, 3);
-  line(c, 'M0 0L0 8M-9 11L9 11', 2, '#877762');
-  line(c, 'M-7 3L7 3', 1.4, '#877762');
+  c.translate(76, 62);
+  c.rotate(0.08);
+  paint(c, 'M-11-4Q0-9 11-4L9 18Q0 23-9 18Z', paper, 2.8);
+  line(c, 'M-9 1Q0-3 9 1', 1.8, '#877762');
+  line(c, 'M0 2V10M-5 13H5', 1.6, '#877762');
+  paint(c, 'M-3-5H3V0H-3Z', gold, 1.4);
   c.restore();
 }
 
-/** 03 主动夹断时，通讯窗角落的铅笔同步断成两截。 */
+/** 03 主动夹断时，左下通讯窗角落的铅笔同步断成两截。 */
 export function drawBrokenPencil(c: Pen): void {
   c.save();
-  c.translate(214, 38);
-  c.rotate(-0.28);
-  paint(c, 'M0-2H36L39 2L36 6H0ZM31 0L38 2L33 8L28 3Z', '#f4c74a', 2.2);
-  paint(c, 'M28 3L38 2L35 7L27 6Z', '#7a5b34', 1.5);
-  line(c, 'M9 2L9 7', 1.8, ink);
-  line(c, 'M-8 2L2 3M-8 6L2 5', 1.6, ink);
+  c.translate(18, 101);
+  c.rotate(-0.1);
+  paint(c, 'M0-3H20L24 0L20 2L23 4H0Z', '#f4c74a', 2.2);
+  paint(c, 'M19-2L24 0L19 2Z', '#7a5b34', 1.4);
+  line(c, 'M5 0H15', 1.4, '#b28020');
+  line(c, 'M25-5L27-3M24 5L26 3', 1.5, '#7a5b34');
+  c.save();
+  c.translate(29, -2);
+  c.rotate(-0.16);
+  paint(c, 'M0-3L3-1L1 1L4 3H13L20 0L13-3Z', '#f4c74a', 2.2);
+  paint(c, 'M13-2L20 0L13 2Z', '#7a5b34', 1.4);
+  paint(c, 'M18-1L24 0L18 1Z', ink, 1.2);
+  c.restore();
   c.restore();
 }
 
