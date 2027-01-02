@@ -1,9 +1,10 @@
-import { type Game } from '../../game';
+import { getLevel, nextRoundIsRush, type Game } from '../../game';
 import { reducedMotion } from '../impact';
 
 export type PlayerExpression = 'ready' | 'straining' | 'critical' | 'releasing' | 'panicking' | 'won' | 'lost';
 export type MonsterMood = 'open' | 'chew' | 'swallow' | 'pucker' | 'stunned' | 'rushing';
 export type BodyStage = 0 | 1 | 2 | 3 | 4;
+export type BossPattern = 'calm' | 'rush' | 'none';
 
 export interface PerformanceState {
   player: PlayerExpression;
@@ -13,6 +14,12 @@ export interface PerformanceState {
   napkin: boolean;
   pencilBroken: boolean;
   rotateVictory: boolean;
+  speedBoost: boolean;
+  thickReward: boolean;
+  stunMarkers: boolean;
+  tears: boolean;
+  continuationPending: boolean;
+  bossPattern: BossPattern;
 }
 
 interface History {
@@ -49,6 +56,19 @@ function monsterMood(game: Game): MonsterMood {
   return 'open';
 }
 
+export function isThickPortion(game: Game, width: number): boolean {
+  if (game.levelId !== '06') return false;
+  const threshold = getLevel('06')?.thickThreshold;
+  return threshold !== undefined && width >= threshold;
+}
+
+function bossPattern(game: Game): BossPattern {
+  if (game.levelId !== '15' || game.phase !== 'playing') return 'none';
+  const previewingNextRound = game.mouth === 'chew' || game.mouth === 'swallow';
+  if (previewingNextRound) return nextRoundIsRush(game) ? 'rush' : 'calm';
+  return game.level.rushRemaining > 0 ? 'rush' : 'calm';
+}
+
 function bodyStage(fullness: number): BodyStage {
   if (fullness >= 95) return 4;
   if (fullness >= 75) return 3;
@@ -61,14 +81,21 @@ export function performanceState(game: Game, reduced = reducedMotion()): Perform
   const state = historyFor(game);
   if (game.feedback === 'hit') state.sawHit = true;
   if (game.feedback === 'cut') state.sawCut = true;
+  const mood = monsterMood(game);
 
   return {
     player: playerExpression(game),
-    monster: monsterMood(game),
+    monster: mood,
     bodyStage: bodyStage(game.fullness),
     reducedMotion: reduced,
     napkin: game.levelId === '01' && state.sawHit && game.phase === 'playing',
     pencilBroken: game.levelId === '03' && state.sawCut && game.phase !== 'lost',
     rotateVictory: game.levelId === '05' && game.phase === 'won' && !reduced,
+    speedBoost: game.levelId === '02' && game.phase === 'playing',
+    thickReward: game.levelId === '06' && game.portions.some(portion => isThickPortion(game, portion.width)),
+    stunMarkers: game.levelId === '05' && game.phase === 'playing' && game.level.stunRemaining > 0,
+    tears: game.levelId === '09' && game.phase === 'playing' && game.mouth === 'pucker',
+    continuationPending: game.levelId === '10' && game.phase === 'playing' && game.level.continuation !== null,
+    bossPattern: bossPattern(game),
   };
 }

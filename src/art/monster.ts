@@ -1,6 +1,7 @@
 import { PARAMETERS, type Game } from '../game';
 import { reducedMotion } from './impact';
 import { both, contour, gold, ink, line, mint, oval, paint, paper, type Pen } from './ink';
+import { drawBossPattern, drawStun, drawTears } from './performance/gags';
 import { performanceState } from './performance/state';
 
 const shade = '#2cbaa3';
@@ -176,9 +177,12 @@ export function monster(c: Pen, g: Game, t: number, mouthY: number, endSeconds =
     1 - squash + walk * 0.023 + rush * 0.22 - snap * 0.32);
   limbs(c, walk);
   body(c, fullness, perf.bodyStage);
+  if (perf.bossPattern !== 'none') drawBossPattern(c, perf.bossPattern);
   eyes(c, hungry, snap > 0 || (!hungry && g.feedback === 'miss'));
   if (hungry) open(c, time, rush, snap);
   else eat(c, chew, swallow, !lost && g.mouth === 'pucker');
+  if (perf.stunMarkers) drawStun(c);
+  if (perf.tears) drawTears(c);
   if (!lost && perf.monster === 'rushing') {
     both(c, () => paint(c, 'M34 4L52-6M36 26L60 16', gold, 2.2));
   }

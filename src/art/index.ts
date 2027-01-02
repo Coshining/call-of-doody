@@ -111,8 +111,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, time: number, endSe
   }
   battlefieldInk(c, g);
   outlet(c, g);
-  if (g.phase === 'playing' && !leaving) lane(c, mouthY, t);
-  if (g.phase === 'playing' && g.level.continuation) continuationMarker(c, t);
+  if (g.phase === 'playing' && !leaving) lane(c, mouthY, t, perf.speedBoost);
+  if (perf.continuationPending) continuationMarker(c, g);
   if (leaving && age !== null) knockoutBody(c, mouthY, age);
   else monster(c, g, t, mouthY, endSeconds);
   if (perf.napkin) drawNapkin(c, mouthY);

@@ -1,4 +1,19 @@
-import { ink, line, paint, paper, type Pen } from '../ink';
+import { both, gold, ink, line, paint, paper, type Pen } from '../ink';
+import type { BossPattern } from './state';
+
+function star(c: Pen, x: number, y: number, radius: number, color: string): void {
+  const path = new Path2D();
+  for (let index = 0; index < 8; index += 1) {
+    const angle = -Math.PI / 2 + index * Math.PI / 4;
+    const reach = index % 2 === 0 ? radius : radius * 0.38;
+    const px = x + Math.cos(angle) * reach;
+    const py = y + Math.sin(angle) * reach;
+    if (index === 0) path.moveTo(px, py);
+    else path.lineTo(px, py);
+  }
+  path.closePath();
+  paint(c, path, color, 1.6);
+}
 
 /** 01 首次吞下后，怪物胸前多出餐巾。嘴仍保留在轮廓最高点。 */
 export function drawNapkin(c: Pen, mouthY: number): void {
@@ -19,5 +34,43 @@ export function drawBrokenPencil(c: Pen): void {
   paint(c, 'M28 3L38 2L35 7L27 6Z', '#7a5b34', 1.5);
   line(c, 'M9 2L9 7', 1.8, ink);
   line(c, 'M-8 2L2 3M-8 6L2 5', 1.6, ink);
+  c.restore();
+}
+
+/** 05：绕头的静态星环，减少动态时仍保留完整提示。 */
+export function drawStun(c: Pen): void {
+  c.save();
+  both(c, () => star(c, 58, -10, 7, gold));
+  star(c, 0, -42, 8, gold);
+  line(c, 'M-48 -2Q0 -34 48 -2', 2.2, gold);
+  c.restore();
+}
+
+/** 09：抿嘴时从眼下垂落的泪痕，不触碰嘴型与接食点。 */
+export function drawTears(c: Pen): void {
+  c.save();
+  both(c, () => {
+    line(c, 'M78 32L69 50', 3, '#78d8ff');
+    paint(c, 'M66 48Q72 61 66 67Q60 61 66 48Z', '#78d8ff', 1.8);
+    line(c, 'M64 60L65 63', 1.4, paper);
+  });
+  c.restore();
+}
+
+/** 15：圆纹表示稳轮，锯齿纹预告急爬轮；都画在腹部，避开嘴部。 */
+export function drawBossPattern(c: Pen, pattern: BossPattern): void {
+  if (pattern === 'none') return;
+  c.save();
+  if (pattern === 'calm') {
+    const outer = new Path2D();
+    outer.ellipse(0, 77, 34, 10, 0, 0, Math.PI * 2);
+    line(c, outer, 3, gold);
+    const inner = new Path2D();
+    inner.ellipse(0, 77, 19, 6, 0, 0, Math.PI * 2);
+    line(c, inner, 2.2, paper);
+  } else {
+    line(c, 'M-35 70L-21 79L-7 70L7 79L21 70L35 79', 3.2, gold);
+    line(c, 'M-29 82L-15 73L-1 82L13 73L27 82', 2.4, '#ff9a21');
+  }
   c.restore();
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createGame, type Game } from '../../src/game';
-import { performanceState } from '../../src/art/performance/state';
+import { isThickPortion, performanceState } from '../../src/art/performance/state';
 
 function gameWith(levelId?: string, patch?: Partial<Game>): Game {
   const game = createGame('single', levelId);
@@ -53,4 +53,48 @@ test('01 首次有效接食后出现餐巾，03 首次夹断后铅笔断裂', ()
 test('05 胜利时在非减少动态下触发背景旋转', () => {
   expect(performanceState(gameWith('05', { phase: 'won' })).rotateVictory).toBe(true);
   expect(performanceState(gameWith('05', { phase: 'won' }), true).rotateVictory).toBe(false);
+});
+
+test('02 高速提示与 06 粗大收益标记按关卡和产物阈值派生', () => {
+  expect(performanceState(gameWith('02')).speedBoost).toBe(true);
+  expect(performanceState(gameWith()).speedBoost).toBe(false);
+
+  const thick = gameWith('06');
+  thick.portions.push({
+    top: 0, bottom: 0, width: 28, forced: false, travelled: 0, length: 1, targetLength: 1,
+    speed: 0.6, contact: 'falling', tail: 'pellet',
+  });
+  expect(performanceState(thick).thickReward).toBe(true);
+  expect(isThickPortion(thick, 28)).toBe(true);
+  expect(isThickPortion(thick, 27.9)).toBe(false);
+});
+
+test('05 晕眩、09 泪痕、10 续段与 15 腹部轮纹由关卡状态派生', () => {
+  const stunned = gameWith('05');
+  stunned.level.stunRemaining = 1;
+  expect(performanceState(stunned).stunMarkers).toBe(true);
+  expect(performanceState(gameWith('05')).stunMarkers).toBe(false);
+
+  const pucker = gameWith('09', { mouth: 'pucker' });
+  pucker.level.puckerRemaining = 0.8;
+  expect(performanceState(pucker).tears).toBe(true);
+  expect(performanceState(gameWith('09')).tears).toBe(false);
+
+  const continuation = gameWith('10');
+  continuation.level.continuation = { remaining: 0.3, width: 18, length: 0.35 };
+  expect(performanceState(continuation).continuationPending).toBe(true);
+  expect(performanceState(gameWith('10')).continuationPending).toBe(false);
+
+  const rushPreview = gameWith('15', { mouth: 'chew' });
+  rushPreview.level.round = 0;
+  expect(performanceState(rushPreview).bossPattern).toBe('rush');
+
+  const calmPreview = gameWith('15', { mouth: 'chew' });
+  calmPreview.level.round = 1;
+  expect(performanceState(calmPreview).bossPattern).toBe('calm');
+
+  const rushing = gameWith('15');
+  rushing.level.round = 1;
+  rushing.level.rushRemaining = 0.5;
+  expect(performanceState(rushing).bossPattern).toBe('rush');
 });

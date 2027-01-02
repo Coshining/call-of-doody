@@ -1,5 +1,6 @@
-import { PARAMETERS, type Game, type Portion } from '../game';
-import { both, ink, line, oval, paint, paper, type Pen } from './ink';
+import { getLevel, PARAMETERS, type Game, type Portion } from '../game';
+import { both, gold, ink, line, oval, paint, paper, type Pen } from './ink';
+import { isThickPortion } from './performance/state';
 
 const outletY = 190;
 const attachedY = outletY - 3;
@@ -13,7 +14,7 @@ export function fieldY(distance: number): number {
   return outletY + (startY - outletY) * distance;
 }
 
-export function lane(c: Pen, mouthY: number, time: number): void {
+export function lane(c: Pen, mouthY: number, time: number, speedBoost = false): void {
   if (mouthY <= outletY) return;
   const guide = new Path2D();
   guide.moveTo(171, outletY);
@@ -24,17 +25,44 @@ export function lane(c: Pen, mouthY: number, time: number): void {
   c.globalAlpha *= 0.5;
   line(c, guide, 1.5, violet);
   c.restore();
+  if (speedBoost && mouthY - outletY >= 48) speedChevrons(c);
 }
 
-/** 10：待落续段期间在出口下方提示一枚菇形标记。 */
-export function continuationMarker(c: Pen, elapsed: number): void {
-  const pulse = 0.7 + 0.3 * Math.sin(elapsed * 16);
+function speedChevrons(c: Pen): void {
   c.save();
-  c.translate(171, outletY + 12);
-  c.globalAlpha *= pulse;
-  paint(c, 'M-6 3Q-6-5 0-5Q6-5 6 3Z', pink, 2.2);
+  for (const x of [146, 196]) {
+    c.save();
+    c.translate(x, outletY + 8);
+    for (let index = 0; index < 3; index += 1) {
+      line(c, 'M-6 0L0 6L6 0', 3, gold);
+      c.translate(0, 13);
+    }
+    c.restore();
+  }
+  c.restore();
+}
+
+/** 10：菇形等待标记带倒计时环，箭头指向即将落下的续段轨道。 */
+export function continuationMarker(c: Pen, game: Game): void {
+  const pending = game.level.continuation;
+  if (!pending) return;
+  const delay = getLevel('10')?.continuationDelay ?? 0.5;
+  const progress = delay > 0 ? Math.max(0, Math.min(1, 1 - pending.remaining / delay)) : 1;
+  c.save();
+  c.translate(146, outletY + 14);
+  const track = new Path2D();
+  track.arc(0, 0, 19, -Math.PI / 2, Math.PI * 1.5);
+  line(c, track, 2.2, '#877762');
+  if (progress > 0) {
+    const arc = new Path2D();
+    arc.arc(0, 0, 19, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+    line(c, arc, 3.2, gold);
+  }
+  paint(c, 'M-13 3Q-13-9 0-9Q13-9 13 3Q13 12 0 12Q-13 12-13 3Z', pink, 3);
+  paint(c, 'M-5-5Q-4-8 0-8Q4-8 5-5L3 1H-3Z', paper);
   c.fillStyle = paper;
-  c.fillRect(-1.6, 1, 3.2, 5);
+  c.fillRect(-2, 1, 4, 8);
+  line(c, 'M16 0L25 0M20-4L25 0L20 4', 2.5, gold);
   c.restore();
 }
 
@@ -46,7 +74,12 @@ function tailY(portion: Portion, elapsed: number): number {
   return attachedY + (elapsed - tail.detachedAt) * portion.speed * (startY - outletY);
 }
 
-function candyDot(c: Pen, width: number, height: number, phase: number): void {
+function candyDot(c: Pen, width: number, height: number, phase: number, thick: boolean): void {
+  if (thick) {
+    const halo = new Path2D();
+    halo.ellipse(0, height / 2, width / 2 + 4, height / 2 + 4, 0, 0, Math.PI * 2);
+    line(c, halo, 3, gold);
+  }
   c.translate(0, height / 2);
   c.scale(width / 11, height / 9);
   c.transform(1, 0, 0.22 * Math.sin(phase), 1, 0, 0);
@@ -67,7 +100,12 @@ function shell(c: Pen, portion: Portion, pitch: number, sway: number): void {
   c.restore();
 }
 
-function wink(c: Pen, forced: boolean): void {
+function wink(c: Pen, forced: boolean, thick: boolean): void {
+  if (thick) {
+    const halo = new Path2D();
+    halo.ellipse(0, 0, 23, 15, 0, 0, Math.PI * 2);
+    line(c, halo, 3.2, gold);
+  }
   paint(c, 'M-9-11H9C21-9 18 10 5 11H-5C-18 10-21-9-9-11Z', violet, 3);
   paint(c, 'M-9-10H9Q18-8 14 2Q8 7-10 6Q-16 5-15-3Q-14-9-9-10Z', forced ? pink : lime);
   line(c, 'M-13-3Q-13-6-10-7', 2.2, paper);
@@ -97,7 +135,7 @@ function signal(c: Pen, dash: boolean, forced: boolean): void {
   }
 }
 
-function candyWire(c: Pen, portion: Portion, height: number, phase: number): void {
+function candyWire(c: Pen, portion: Portion, height: number, phase: number, thick: boolean): void {
   const clip = new Path2D();
   clip.rect(-40, 0, 80, height);
   c.clip(clip);
@@ -109,7 +147,7 @@ function candyWire(c: Pen, portion: Portion, height: number, phase: number): voi
     c.save();
     c.translate(0, edge - 11);
     c.scale(portion.width / 30, 1);
-    wink(c, portion.forced);
+    wink(c, portion.forced, thick);
     c.restore();
     edge -= 22;
   }
@@ -133,14 +171,14 @@ function candyWire(c: Pen, portion: Portion, height: number, phase: number): voi
   }
 }
 
-function segment(c: Pen, portion: Portion, top: number, bottom: number, time: number): void {
+function segment(c: Pen, portion: Portion, top: number, bottom: number, time: number, thick: boolean): void {
   const height = bottom - top;
   if (height <= 0) return;
   const phase = time * 13 + portion.top * 6;
   c.save();
   c.translate(171, top);
-  if (portion.tail === 'pellet') candyDot(c, portion.width, height, phase);
-  else candyWire(c, portion, height, phase);
+  if (portion.tail === 'pellet') candyDot(c, portion.width, height, phase, thick);
+  else candyWire(c, portion, height, phase, thick);
   c.restore();
 }
 
@@ -153,6 +191,7 @@ export function portions(c: Pen, g: Game, time: number, mouthY: number): void {
   for (const portion of g.portions) {
     if (portion.length <= 0) continue;
     if (g.handoffRemaining && portion.contact !== 'falling') continue;
+    const thick = isThickPortion(g, portion.width);
     let top = tailY(portion, g.elapsed);
     let bottom = fieldY(portion.bottom);
     if (portion.tail !== 'pellet' && portion.contact === 'hit') {
@@ -161,7 +200,7 @@ export function portions(c: Pen, g: Game, time: number, mouthY: number): void {
         top = mouthY - (mouthY - top) * g.mouthRemaining / PARAMETERS.swallowDuration;
       }
     }
-    segment(c, portion, top, bottom, time);
+    segment(c, portion, top, bottom, time, thick);
   }
   c.restore();
 }
